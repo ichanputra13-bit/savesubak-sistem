@@ -30,6 +30,13 @@ const PHASE: Record<string, [string, string]> = {
   kosong: ['Bera / olah tanah', '#8d6e63'], semai: ['Semai / tanam', '#3fb6d3'], vegetatif: ['Vegetatif', '#8bc34a'],
   generatif: ['Generatif', '#f0a43a'], pematangan: ['Pematangan', '#e0703a'],
 }
+const PHASE_INFO: Record<string, string> = {
+  kosong: 'Fase bera / olah tanah: sawah belum ditanami atau sedang dibajak. Kehijauan rendah karena tanah terbuka.',
+  semai: 'Fase semai / baru tanam: bibit muda, kira-kira 0–25 hari setelah tanam. Daun masih sedikit; air dijaga macak-macak.',
+  vegetatif: 'Fase vegetatif: padi menumbuhkan daun dan anakan, kira-kira 25–55 hari setelah tanam. Waktu yang tepat untuk pengeringan berkala (AWD).',
+  generatif: 'Fase generatif: padi bunting dan berbunga, kira-kira 55–85 hari setelah tanam. Air harus cukup, jangan dikeringkan; fase ini paling menentukan hasil panen.',
+  pematangan: 'Fase pematangan: bulir terisi dan menguning, kira-kira 85 hari sampai panen. Sawah boleh mulai dikeringkan menjelang panen.',
+}
 const umur = (v: string | null) => { const s = (v ?? '').toLowerCase(); return s.includes('merah') || s.includes('lokal') ? 145 : s.includes('mentik') ? 120 : 115 }
 const nf = (x: number, d = 1) => x.toLocaleString('id-ID', { minimumFractionDigits: d, maximumFractionDigits: d })
 const fmt = (d: Date) => d.toLocaleDateString('id-ID', { day: 'numeric', month: 'short' })
@@ -47,7 +54,7 @@ const wIcon = (c: number) => (c >= 95 ? '⛈' : c >= 61 ? '🌧' : c >= 51 ? '�
 
 export default function KawasanDashboard({ kawasan, plots, weather, seasons }: Props) {
   const [theme, setTheme] = useState<'dark' | 'light'>('dark')
-  const [layer, setLayer] = useState<'air' | 'fase' | 'ndvi'>('air')
+  const [layer, setLayer] = useState<'air' | 'fase' | 'ndvi' | 'nbr'>('air')
   const [selId, setSelId] = useState<string | null>(plots[0]?.id ?? null)
   const [fc, setFc] = useState<Forecast | null>(null)
   const [menu, setMenu] = useState(false)
@@ -99,13 +106,36 @@ export default function KawasanDashboard({ kawasan, plots, weather, seasons }: P
   }), [plots, seasons, today])
 
   const sel = P.find((p) => p.id === selId) ?? P[0]
+  const nbrOf = (p: typeof P[number]) => [...p.idx].reverse().find((x) => x.nbr != null)?.nbr ?? null
   const color = (p: typeof P[number]) => layer === 'air' ? (p.wet == null ? '#9e9e9e' : p.wet ? '#3fb6d3' : '#c9a46a')
     : layer === 'fase' ? (PHASE[p.phase ?? '']?.[1] ?? '#9e9e9e')
+    : layer === 'nbr' ? (() => { const v = nbrOf(p); return v == null ? '#9e9e9e' : v > 0.3 ? '#66bb6a' : v > 0.1 ? '#f0a43a' : '#e05545' })()
     : p.ndvi == null ? '#9e9e9e' : p.ndvi > 0.7 ? '#2e7d32' : p.ndvi > 0.55 ? '#66bb6a' : p.ndvi > 0.4 ? '#cddc39' : '#f0a43a'
   const legend: [string, string][] = layer === 'air' ? [['#3fb6d3', 'Tergenang'], ['#c9a46a', 'Kering (AWD)'], ['#9e9e9e', 'Belum ada data radar']]
     : layer === 'fase' ? [...Object.values(PHASE).map(([l, c]) => [c, l] as [string, string]), ['#9e9e9e', 'Belum terbaca']]
+    : layer === 'nbr' ? [['#66bb6a', 'Normal (tanaman/jerami utuh)'], ['#f0a43a', 'Waspada'], ['#e05545', 'Kemungkinan bekas bakar'], ['#9e9e9e', 'Tak ada citra cerah']]
     : [['#2e7d32', 'Sangat hijau'], ['#66bb6a', 'Hijau'], ['#cddc39', 'Sedang'], ['#f0a43a', 'Rendah'], ['#9e9e9e', 'Tak ada citra cerah']]
-  const mapPlots: MapPlot[] = P.map((p) => ({ id: p.id, label: `Petak ${p.no}`, rings: rings(p.geo), color: color(p), selected: p.id === sel?.id }))
+  // Penjelasan untuk tooltip petak (sesuai mode peta)
+  const tip = (p: typeof P[number]): string => {
+    const head = `Petak ${p.no}${p.variety ? ` · Padi ${p.variety}` : ''} · ${nf(p.area, 2)} ha`
+    if (layer === 'fase') {
+      const d = PHASE_INFO[p.phase ?? '']
+      return `${head}\n${d ?? 'Fase belum terbaca: belum ada citra satelit cerah untuk petak ini.'}`
+    }
+    if (layer === 'air') {
+      if (p.wet == null) return `${head}\nBelum ada data radar untuk petak ini.`
+      return `${head}\n${p.wet ? 'Tergenang' : `Kering ±${p.dryRun} hari`} (radar Sentinel-1, tembus awan).\nKering yang disengaja = pola AWD: hemat air dan mengurangi gas metana. Kalau tidak disengaja, cek saluran air.`
+    }
+    if (layer === 'nbr') {
+      const v = nbrOf(p)
+      if (v == null) return `${head}\nNBR belum ada (belum ada citra cerah).`
+      return `${head}\nNBR ${nf(v, 2)} — ${v > 0.3 ? 'normal' : v > 0.1 ? 'waspada' : 'kemungkinan bekas bakar'}.\nNBR = indeks bekas bakar dari satelit. Nilai tinggi (>0,3) = tanaman/jerami utuh. Turun tajam atau di bawah 0,1 setelah panen = kemungkinan jerami dibakar.`
+    }
+    if (p.ndvi == null) return `${head}\nKehijauan belum ada: belum ada citra satelit cerah (tertutup awan).`
+    const lbl = p.ndvi > 0.7 ? 'sangat hijau' : p.ndvi > 0.55 ? 'hijau' : p.ndvi > 0.4 ? 'sedang' : p.ndvi > 0.2 ? 'rendah' : 'tanah terbuka'
+    return `${head}\nKehijauan (NDVI) ${nf(p.ndvi, 2)} — ${lbl}${p.ndviDate ? ` · citra ${fmt(day0(p.ndviDate))}` : ''}.\nNDVI mengukur seberapa rimbun dan sehat daun padi dari satelit: di bawah 0,2 tanah terbuka · 0,2–0,4 baru tanam/kurang sehat · 0,4–0,7 tumbuh baik · di atas 0,7 sangat rimbun.`
+  }
+  const mapPlots: MapPlot[] = P.map((p) => ({ id: p.id, label: tip(p), rings: rings(p.geo), color: color(p), selected: p.id === sel?.id }))
 
   // ── ringkasan ──
   const area = P.reduce((a, p) => a + p.area, 0)
@@ -249,10 +279,10 @@ export default function KawasanDashboard({ kawasan, plots, weather, seasons }: P
         <div className="card o-map">
           <div className="row" style={{ justifyContent: 'space-between' }}>
             <h3 style={{ margin: 0 }}>Peta petak</h3>
-            <div className="tabs">{(['air', 'fase', 'ndvi'] as const).map((l) => <button key={l} className={layer === l ? 'on' : ''} onClick={() => setLayer(l)}>{l === 'air' ? 'Air' : l === 'fase' ? 'Fase' : 'Kehijauan'}</button>)}</div>
+            <div className="tabs">{(['air', 'fase', 'ndvi', 'nbr'] as const).map((l) => <button key={l} className={layer === l ? 'on' : ''} onClick={() => setLayer(l)}>{l === 'air' ? 'Air' : l === 'fase' ? 'Fase' : l === 'ndvi' ? 'Kehijauan' : 'Bekas bakar'}</button>)}</div>
           </div>
           <div className="mapbox"><DashMap plots={mapPlots} onPick={setSelId} boundary={kawasan.boundary ?? null} /></div>
-          <div className="row note">{legend.map(([c, l]) => <span key={l}><span className="dot" style={{ background: c }} />{l}</span>)}</div>
+          <div className="row note">{legend.map(([c, l]) => <span key={l}><span className="dot" style={{ background: c }} />{l}</span>)}<span style={{ marginLeft: 'auto' }}>ⓘ Sentuh / arahkan ke petak untuk penjelasan</span></div>
 
         </div>
         <div className="card o-data">

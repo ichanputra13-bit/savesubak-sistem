@@ -28,7 +28,7 @@ export default function DashMap({ plots, onPick, boundary = null }: { plots: Map
         <Polygon key={p.id + p.color + p.selected} positions={p.rings}
           pathOptions={{ color: '#fff', weight: p.selected ? 3 : 1, opacity: p.selected ? 1 : 0.6, fillColor: p.color, fillOpacity: 0.6 }}
           eventHandlers={{ click: () => onPick(p.id) }}>
-          <Tooltip sticky>{p.label}</Tooltip>
+          <Tooltip sticky><div style={{ whiteSpace: 'pre-line', maxWidth: 280, fontSize: 12, lineHeight: 1.4 }}>{p.label}</div></Tooltip>
         </Polygon>
       ))}
     </MapContainer>
