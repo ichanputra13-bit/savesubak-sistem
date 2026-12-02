@@ -18,6 +18,7 @@ canvas{max-width:100%;height:auto;background:#fff;box-shadow:0 6px 30px rgba(0,0
 @media print{.bar,.help{display:none}.wrap{padding:0}canvas{box-shadow:none;width:100%;max-width:none}body{background:#fff}}
 </style>
 <style id="pagesize">@page{size:A3 landscape;margin:0}</style>
+<script src="https://unpkg.com/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
 </head>
 <body>
 <div class="bar">
@@ -27,7 +28,8 @@ canvas{max-width:100%;height:auto;background:#fff;box-shadow:0 6px 30px rgba(0,0
   <select id="scale"><option value="auto">Skala: otomatis (muat 1 lembar)</option><option value="500">1 : 500</option><option value="750">1 : 750</option><option value="1000">1 : 1.000</option><option value="1500">1 : 1.500</option><option value="2500">1 : 2.500</option><option value="5000">1 : 5.000</option><option value="10000">1 : 10.000</option></select>
   <button onclick="render()">Buat peta</button>
   <button class="g" onclick="dl()">Unduh PNG</button>
-  <button class="g" onclick="window.print()">Cetak / PDF</button>
+  <button onclick="dlPdf()">Unduh PDF siap cetak</button>
+  <button class="g" onclick="window.print()">Cetak</button>
   <span id="msg">Pilih peta lalu klik "Buat peta". Citra satelit perlu internet.</span>
 </div>
 <div class="wrap"><canvas id="cv"></canvas></div>
@@ -72,6 +74,16 @@ const dms=(v,ax)=>{const h=ax==='x'?(v>=0?'BT':'BB'):(v>=0?'LU':'LS');v=Math.abs
 function loadTile(z,x,y){return new Promise(res=>{const im=new Image();im.crossOrigin='anonymous';im.onload=()=>res(im);im.onerror=()=>{const im2=new Image();im2.onload=()=>{tainted=true;res(im2)};im2.onerror=()=>res(null);im2.src=url(z,x,y)};im.src=url(z,x,y)})}
 const url=(z,x,y)=>`https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/${z}/${y}/${x}`;
 
+async function dlPdf(){
+  if(!window.__GEOREF){msg('Tekan "Buat peta" dulu, tunggu sampai Selesai, baru unduh PDF.');return}
+  if(!window.jspdf){msg('Pustaka PDF belum termuat, cek internet lalu coba lagi.');return}
+  try{msg('Menyiapkan PDF…');const g=window.__GEOREF;const[w,h]=PAPER[g.paper];const L=g.orientation==='landscape';
+    const doc=new window.jspdf.jsPDF({orientation:L?'landscape':'portrait',unit:'mm',format:g.paper.toLowerCase(),compress:true});
+    const img=cv.toDataURL('image/jpeg',0.92);doc.addImage(img,'JPEG',0,0,L?w:h,L?h:w);
+    const name=(PRESETS[g.preset].title.join(' ').replace(/[^A-Za-z0-9]+/g,'_'))+'_'+g.paper+'.pdf';doc.save(name);
+    msg('PDF '+g.paper+' terunduh. Cetak dengan ukuran asli (100%), tanpa margin.')}
+  catch(e){msg('PDF gagal dibuat ('+e.message+'). Pakai tombol Cetak → Save as PDF.')}
+}
 async function render(){
   tainted=false;msg('Memuat citra satelit…');
   const P=PRESETS[sel.value];let paper=document.getElementById('paper').value;
