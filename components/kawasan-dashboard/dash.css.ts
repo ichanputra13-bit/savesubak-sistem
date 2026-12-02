@@ -70,7 +70,7 @@ export const DASH_CSS = `
 .ssd .wrap{display:flex;flex-direction:column;padding:12px;gap:12px}
 .ssd .lcol,.ssd .rcol{display:contents}
 .ssd .rcol>.card{margin-top:0!important}
-.ssd .o-strip{order:0}.ssd .o-todo{order:1}.ssd .o-map{order:2}.ssd .o-info{order:3}.ssd .o-ring{order:4}
+.ssd .o-strip{order:0}.ssd .o-map{order:1}.ssd .o-info{order:2}.ssd .o-ring{order:3}.ssd .o-todo{order:4}
 .ssd .o-data{order:5;margin-top:0}.ssd .o-chart{order:6}.ssd .o-air{order:7}.ssd .o-sasih{order:8}
 .ssd .card{padding:14px}
 .ssd .mapbox{height:300px}

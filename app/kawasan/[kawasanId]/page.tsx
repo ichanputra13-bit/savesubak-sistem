@@ -8,12 +8,20 @@ interface Props { params: Promise<{ kawasanId: string }> }
 
 export const dynamic = 'force-dynamic'
 
+// Batas kawasan (format Nominatim {geom: Polygon|MultiPolygon}) → ring [lat, lng] untuk peta
+function boundaryRing(bg: unknown): [number, number][] | null {
+  const g = (bg as { geom?: { type: string; coordinates: unknown } } | null)?.geom
+  if (!g) return null
+  const ring = g.type === 'MultiPolygon' ? (g.coordinates as number[][][][])[0]?.[0] : g.type === 'Polygon' ? (g.coordinates as number[][][])[0] : null
+  return ring ? ring.map(([lng, lat]) => [lat, lng] as [number, number]) : null
+}
+
 export default async function KawasanDashboardPage({ params }: Props) {
   const { kawasanId } = await params
   const supabase = createAdminClient()
 
   const [{ data: kawasan }, { data: plots }] = await Promise.all([
-    supabase.from('kawasan').select('id, name, local_term, region').eq('id', kawasanId).single(),
+    supabase.from('kawasan').select('id, name, local_term, region, boundary_geojson').eq('id', kawasanId).single(),
     supabase.from('v_plots').select('id, crop_variety, area_ha, geo_data, created_at').eq('kawasan_id', kawasanId).order('created_at', { ascending: true }),
   ])
   if (!kawasan) notFound()
@@ -24,7 +32,7 @@ export default async function KawasanDashboardPage({ params }: Props) {
 
   const [{ data: logs }, { data: lastNdvi }, { data: weather }, { data: seasons }] = await Promise.all([
     ids.length ? supabase.from('satellite_logs')
-      .select('plot_id, scan_date, ndvi_score, ndwi_score, cloud_cover_percent, sar_flood_index, estimated_phase')
+      .select('plot_id, scan_date, ndvi_score, ndwi_score, nbr_score, cloud_cover_percent, sar_flood_index, estimated_phase')
       .in('plot_id', ids).gte('scan_date', since60).order('scan_date', { ascending: true }).limit(20000) : Promise.resolve({ data: [] }),
     ids.length ? supabase.from('satellite_logs')
       .select('plot_id, scan_date, ndvi_score, cloud_cover_percent, estimated_phase')
@@ -37,7 +45,7 @@ export default async function KawasanDashboardPage({ params }: Props) {
       .in('plot_id', ids).order('planting_date', { ascending: true }) : Promise.resolve({ data: [] }),
   ])
 
-  type Log = { plot_id: string; scan_date: string; ndvi_score: number | null; ndwi_score?: number | null; cloud_cover_percent: number | null; sar_flood_index: number | null; estimated_phase: string | null }
+  type Log = { plot_id: string; scan_date: string; ndvi_score: number | null; ndwi_score?: number | null; nbr_score?: number | null; cloud_cover_percent: number | null; sar_flood_index: number | null; estimated_phase: string | null }
   const L = (logs ?? []) as Log[]
   const LN = (lastNdvi ?? []) as Log[]
 
@@ -58,7 +66,7 @@ export default async function KawasanDashboardPage({ params }: Props) {
       lastImage: anyNdvi?.scan_date ?? null,
       phase,
       sar,
-      idx: mine.filter((l) => l.ndvi_score != null && (l.cloud_cover_percent ?? 100) <= 15).map((l) => ({ d: l.scan_date, ndvi: l.ndvi_score as number, ndwi: l.ndwi_score ?? null })),
+      idx: mine.filter((l) => l.ndvi_score != null && (l.cloud_cover_percent ?? 100) <= 15).map((l) => ({ d: l.scan_date, ndvi: l.ndvi_score as number, ndwi: l.ndwi_score ?? null, nbr: l.nbr_score ?? null })),
       phases: mine.filter((l) => l.estimated_phase).map((l) => ({ d: l.scan_date, p: l.estimated_phase as string })),
     }
   })
@@ -83,7 +91,7 @@ export default async function KawasanDashboardPage({ params }: Props) {
 
   return (
     <KawasanDashboard
-      kawasan={{ id: kawasan.id, name: kawasan.name, sub: [kawasan.local_term, kawasan.region].filter(Boolean).join(' · ') }}
+      kawasan={{ id: kawasan.id, name: kawasan.name, sub: [kawasan.local_term, kawasan.region].filter(Boolean).join(' · '), boundary: boundaryRing(kawasan.boundary_geojson) }}
       plots={dashPlots}
       weather={dashWeather}
       seasons={dashSeasons}

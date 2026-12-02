@@ -17,12 +17,12 @@ export interface DashPlot {
   ndvi: number | null; ndviDate: string | null; lastImage: string | null; phase: string | null
   sar: { d: string; f: number }[]
   phases: { d: string; p: string }[]
-  idx: { d: string; ndvi: number; ndwi: number | null }[]
+  idx: { d: string; ndvi: number; ndwi: number | null; nbr: number | null }[]
 }
 export interface DashWeather { date: string; rain: number | null; temp: number | null; hum: number | null; et0: number | null; wind: number | null; windDir: number | null }
 export interface DashSeason { plotId: string; year: number | null; num: number | null; variety: string | null; planting: string | null; estHarvest: string | null; harvest: string | null; harvestKg: number | null; status: string | null }
 
-interface Props { kawasan: { id: string; name: string; sub: string }; plots: DashPlot[]; weather: DashWeather[]; seasons: DashSeason[] }
+interface Props { kawasan: { id: string; name: string; sub: string; boundary?: [number, number][] | null }; plots: DashPlot[]; weather: DashWeather[]; seasons: DashSeason[] }
 
 const DAY = 864e5
 const WET = 0.25 // sar_flood_index > 0.25 = tergenang (sama dengan halaman petak)
@@ -204,13 +204,13 @@ export default function KawasanDashboard({ kawasan, plots, weather, seasons }: P
   const idxSeries = [...Array(W)].map((_, i) => {
     const e = new Date(+today - (W - 1 - i) * 7 * DAY), s = new Date(+e - 6 * DAY)
     const obs = P.flatMap((p) => p.idx.filter((x) => { const d = day0(x.d); return d >= s && d <= e }))
-    const nv = obs.map((o) => o.ndvi), nw = obs.map((o) => o.ndwi).filter((x): x is number => x != null)
-    return { s, ndvi: nv.length ? nv.reduce((a, b) => a + b, 0) / nv.length : null, ndwi: nw.length ? nw.reduce((a, b) => a + b, 0) / nw.length : null, n: obs.length }
+    const nv = obs.map((o) => o.ndvi), nw = obs.map((o) => o.ndwi).filter((x): x is number => x != null), nb = obs.map((o) => o.nbr).filter((x): x is number => x != null)
+    return { s, ndvi: nv.length ? nv.reduce((a, b) => a + b, 0) / nv.length : null, ndwi: nw.length ? nw.reduce((a, b) => a + b, 0) / nw.length : null, nbr: nb.length ? nb.reduce((a, b) => a + b, 0) / nb.length : null, n: obs.length }
   })
   const CW = 520, CH = 200, padL = 34, padB = 22
   const xAt = (i: number) => padL + (i * (CW - padL - 10)) / (W - 1)
   const yAt = (v: number) => 8 + ((1 - (v + 0.5) / 1.5) * (CH - padB - 8)) // sumbu -0,5 … 1,0
-  const path = (k: 'ndvi' | 'ndwi') => idxSeries.map((x, i) => (x[k] == null ? null : `${xAt(i)},${yAt(x[k] as number)}`)).filter(Boolean).join(' ')
+  const path = (k: 'ndvi' | 'ndwi' | 'nbr') => idxSeries.map((x, i) => (x[k] == null ? null : `${xAt(i)},${yAt(x[k] as number)}`)).filter(Boolean).join(' ')
 
   return (
     <div className="ssd" data-theme={theme}>
@@ -251,7 +251,7 @@ export default function KawasanDashboard({ kawasan, plots, weather, seasons }: P
             <h3 style={{ margin: 0 }}>Peta petak</h3>
             <div className="tabs">{(['air', 'fase', 'ndvi'] as const).map((l) => <button key={l} className={layer === l ? 'on' : ''} onClick={() => setLayer(l)}>{l === 'air' ? 'Air' : l === 'fase' ? 'Fase' : 'Kehijauan'}</button>)}</div>
           </div>
-          <div className="mapbox"><DashMap plots={mapPlots} onPick={setSelId} /></div>
+          <div className="mapbox"><DashMap plots={mapPlots} onPick={setSelId} boundary={kawasan.boundary ?? null} /></div>
           <div className="row note">{legend.map(([c, l]) => <span key={l}><span className="dot" style={{ background: c }} />{l}</span>)}</div>
 
         </div>
@@ -303,19 +303,8 @@ export default function KawasanDashboard({ kawasan, plots, weather, seasons }: P
         </section>
 
         <aside className="rcol">
-          <div className="card o-todo">
-            <h3>Saran untuk pekaseh</h3>
-            <ul className="todo">
-              {todos.map((t, i) => (
-                <li key={i} className={done[i] ? 'done' : ''}><input type="checkbox" checked={!!done[i]} onChange={(e) => setDone({ ...done, [i]: e.target.checked })} />
-                  <div><b>{t.t} <span className="tag">{t.tag}</span></b><span>{t.s}</span></div></li>
-              ))}
-            </ul>
-            <div className="note">Disusun otomatis dari citra satelit, radar, cuaca & kalender.</div>
-          </div>
-
           {sel && (
-            <div className="card o-info" style={{ marginTop: 14 }}>
+            <div className="card o-info">
               <h3>Info petak lahan</h3>
               <div className="row" style={{ justifyContent: 'space-between' }}><b style={{ fontSize: 18 }}>Petak {sel.no}</b>
                 <span className="tag" style={{ color: sel.wet == null ? undefined : sel.wet ? '#3fb6d3' : '#c9a46a' }}>{sel.wet == null ? 'Belum ada radar' : sel.wet ? 'Tergenang' : 'Kering'}</span></div>
@@ -342,6 +331,17 @@ export default function KawasanDashboard({ kawasan, plots, weather, seasons }: P
               <div className="k"><div className="l">Perkiraan emisi dihindari</div><div className="v">{nf(co2)} t</div><div className="l">CO₂e · 60 hari · perkiraan</div></div>
             </div>
           </div>
+          <div className="card o-todo" style={{ marginTop: 14 }}>
+            <h3>Saran untuk pekaseh</h3>
+            <ul className="todo">
+              {todos.map((t, i) => (
+                <li key={i} className={done[i] ? 'done' : ''}><input type="checkbox" checked={!!done[i]} onChange={(e) => setDone({ ...done, [i]: e.target.checked })} />
+                  <div><b>{t.t} <span className="tag">{t.tag}</span></b><span>{t.s}</span></div></li>
+              ))}
+            </ul>
+            <div className="note">Disusun otomatis dari citra satelit, radar, cuaca & kalender.</div>
+          </div>
+
         </aside>
 
         <div className="card full o-chart">
@@ -362,18 +362,20 @@ export default function KawasanDashboard({ kawasan, plots, weather, seasons }: P
               <div className="note">t/ha GKP = total hasil panen ÷ luas petak yang dipanen, per musim tanam.</div>
             </div>
             <div>
-              <h3>Kehijauan (NDVI) & air (NDWI) · 13 minggu</h3>
+              <h3>Kehijauan (NDVI), air (NDWI) & bekas bakar (NBR) · 13 minggu</h3>
               <svg viewBox={`0 0 ${CW} ${CH}`} width="100%" style={{ display: 'block' }}>
                 {[-0.5, 0, 0.5, 1].map((v) => <g key={v}><line x1={padL} x2={CW - 10} y1={yAt(v)} y2={yAt(v)} stroke="var(--line)" /><text x={4} y={yAt(v) + 4} fontSize="10" fill="var(--mut)">{nf(v, 1)}</text></g>)}
                 <polyline points={path('ndvi')} fill="none" stroke="#8bc34a" strokeWidth={2.5} />
                 <polyline points={path('ndwi')} fill="none" stroke="#3fb6d3" strokeWidth={2.5} strokeDasharray="5 4" />
+                <polyline points={path('nbr')} fill="none" stroke="#f0a43a" strokeWidth={2} strokeDasharray="2 3" />
                 {idxSeries.map((x, i) => <g key={i}>
                   {x.ndvi != null && <circle cx={xAt(i)} cy={yAt(x.ndvi)} r={3.5} fill="#8bc34a"><title>{`${fmt(x.s)} · NDVI ${nf(x.ndvi, 2)} (${x.n} citra)`}</title></circle>}
                   {x.ndwi != null && <circle cx={xAt(i)} cy={yAt(x.ndwi)} r={3} fill="#3fb6d3"><title>{`${fmt(x.s)} · NDWI ${nf(x.ndwi, 2)}`}</title></circle>}
+                  {x.nbr != null && <circle cx={xAt(i)} cy={yAt(x.nbr)} r={3} fill="#f0a43a"><title>{`${fmt(x.s)} · NBR ${nf(x.nbr, 2)}`}</title></circle>}
                   {i % 3 === 0 && <text x={xAt(i)} y={CH - 6} fontSize="10" fill="var(--mut)" textAnchor="middle">{fmt(x.s)}</text>}
                 </g>)}
               </svg>
-              <div className="row note"><span><span className="dot" style={{ background: '#8bc34a' }} />NDVI — makin tinggi makin hijau</span><span><span className="dot" style={{ background: '#3fb6d3' }} />NDWI — makin tinggi makin basah</span><span>· rata-rata citra cerah per minggu</span></div>
+              <div className="row note"><span><span className="dot" style={{ background: '#8bc34a' }} />NDVI — makin tinggi makin hijau</span><span><span className="dot" style={{ background: '#3fb6d3' }} />NDWI — makin tinggi makin basah</span><span><span className="dot" style={{ background: '#f0a43a' }} />NBR — turun tajam = kemungkinan pembakaran jerami</span><span>· rata-rata citra cerah per minggu</span></div>
             </div>
           </div>
         </div>
