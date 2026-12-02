@@ -166,7 +166,8 @@ export default function PlotSimple({ kawasan, plot, logs, fields, seasons }: Pro
         <div className="card">
           <div className="row" style={{ justifyContent: 'space-between' }}>
             <h3 style={{ margin: 0 }}>Peta petak</h3>
-            <div className="tabs"><button className={mapMode === 'foto' ? 'on' : ''} onClick={() => setMapMode('foto')}>Foto satelit</button><button className={mapMode === 'hijau' ? 'on' : ''} onClick={() => setMapMode('hijau')}>Kehijauan</button></div>
+            <div className="row"><Link href={`/kawasan/${kawasan.id}/plot/${plot.id}/kelola?edit=1`} className="ghost">✏️ Edit batas</Link>
+            <div className="tabs"><button className={mapMode === 'foto' ? 'on' : ''} onClick={() => setMapMode('foto')}>Foto satelit</button><button className={mapMode === 'hijau' ? 'on' : ''} onClick={() => setMapMode('hijau')}>Kehijauan</button></div></div>
           </div>
           <div className="mapbox" style={{ height: 300 }}><DashMap plots={mapPlots} onPick={() => {}} /></div>
         </div>

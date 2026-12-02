@@ -100,6 +100,19 @@ function ClickOutsideResetter({ onReset }: { onReset: () => void }) {
   return null
 }
 
+// ─── Kawasan belum punya petak → arahkan peta ke batas kawasan (02 Des 2026:
+// dulu peta diam di tengah Bali, jadi petak baru tidak bisa digambar di lokasi
+// yang benar, mis. KT Sri Danu Merdeka) ─────────────────────────────────────
+function FitToBoundary({ data }: { data: DesaBoundaryData }) {
+  const map = useMap()
+  useEffect(() => {
+    const pts = data.polygons.flatMap((poly) => poly[0] ?? [])
+    if (pts.length) map.fitBounds(L.latLngBounds(pts), { padding: [40, 40], maxZoom: 18 })
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [data])
+  return null
+}
+
 // ─── Sub-component: fly to center saat trigger berubah ───────────────────────
 function FlyToCenter({ plots, trigger }: { plots: PlotData[]; trigger: number }) {
   const map = useMap()
@@ -699,6 +712,7 @@ export default function KawasanMapInner({ kawasanId, initialPlots, flyToggle = 0
           onArrive={(plot, pt) => { setHoveredPlot(plot); setTooltipPos(pt) }}
         />
         {desaBoundary && <DesaBoundaryRenderer data={desaBoundary} />}
+        {desaBoundary && plots.length === 0 && <FitToBoundary data={desaBoundary} />}
       </MapContainer>
 
       {/* ── Penunjuk arah mata angin — ditaruh DI ATAS legenda Jenis Lahan

@@ -87,6 +87,8 @@ export default function PlotDashboard({ plot, satelliteLogs, fieldLogs, planting
 
   // Edit batas lahan
   const [isEditingBoundary, setIsEditingBoundary] = useState(false)
+  // Dibuka dari halaman petak baru dengan ?edit=1 → langsung mode edit batas
+  useEffect(() => { try { if (new URLSearchParams(window.location.search).get('edit') === '1') setIsEditingBoundary(true) } catch {} }, [])
   const [pendingGeoData, setPendingGeoData] = useState<{ type: 'Polygon'; coordinates: number[][][] } | null>(null)
   const [pendingAreaHa, setPendingAreaHa] = useState<number | null>(null)
   const [isSavingBoundary, setIsSavingBoundary] = useState(false)

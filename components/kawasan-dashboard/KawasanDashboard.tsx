@@ -259,7 +259,7 @@ export default function KawasanDashboard({ kawasan, plots, weather, seasons }: P
         <button className="ghost hamb" onClick={() => setMenu(!menu)} aria-label="Menu">☰</button>
         <div className={`row hdr-act ${menu ? 'open' : ''}`}>
           <Link href="/kawasan" className="ghost">← Semua kawasan</Link>
-          <Link href={`/kawasan/${kawasan.id}/kelola`} className="ghost">⚙ Kelola petak</Link>
+          <Link href={`/kawasan/${kawasan.id}/kelola`} className="ghost">✏️ Gambar / kelola petak</Link>
           <button className="btn" onClick={scanAll} disabled={scan?.running || plots.length === 0}>
             {scan?.running ? `⟳ Scan ${scan.done}/${scan.total}…` : scan ? `✓ ${scan.ok} berhasil${scan.gagal ? `, ${scan.gagal} gagal` : ''}` : '⟳ Scan semua petak'}
           </button>
@@ -289,6 +289,7 @@ export default function KawasanDashboard({ kawasan, plots, weather, seasons }: P
             <h3 style={{ margin: 0 }}>Peta petak</h3>
             <div className="tabs">{(['air', 'fase', 'ndvi', 'nbr'] as const).map((l) => <button key={l} className={layer === l ? 'on' : ''} onClick={() => setLayer(l)}>{l === 'air' ? 'Air' : l === 'fase' ? 'Fase' : l === 'ndvi' ? 'Kehijauan' : 'Bekas bakar'}</button>)}</div>
           </div>
+          {P.length === 0 && <div className="note" style={{ fontSize: 13 }}>Kawasan ini belum punya petak. <Link href={`/kawasan/${kawasan.id}/kelola`} style={{ color: 'var(--leaf)', fontWeight: 700 }}>✏️ Gambar petak pertama →</Link></div>}
           <div className="mapbox"><DashMap plots={mapPlots} onPick={setSelId} boundary={kawasan.boundary ?? null} focus={focus} /></div>
           <div className="row note">{legend.map(([c, l]) => <span key={l}><span className="dot" style={{ background: c }} />{l}</span>)}<span style={{ marginLeft: 'auto' }}>ⓘ Sentuh / arahkan ke petak untuk penjelasan</span></div>
 
@@ -358,6 +359,7 @@ export default function KawasanDashboard({ kawasan, plots, weather, seasons }: P
               </div>
               <div className="row" style={{ marginTop: 10, flexWrap: 'nowrap' }}>
                 <button className="ghost" style={{ flex: 1 }} onClick={() => lihatDiPeta(sel.id)}>📍 Lihat di peta</button>
+                <Link className="ghost" style={{ flex: 1, textAlign: 'center', textDecoration: 'none' }} href={`/kawasan/${kawasan.id}/plot/${sel.id}/kelola?edit=1`}>✏️ Edit batas</Link>
                 {(() => { const r = rings(sel.geo); if (!r.length) return null; const la = r.reduce((a, q) => a + q[0], 0) / r.length, lo = r.reduce((a, q) => a + q[1], 0) / r.length
                   return <a className="ghost" style={{ flex: 1, textAlign: 'center', textDecoration: 'none' }} href={`https://www.google.com/maps/search/?api=1&query=${la.toFixed(6)},${lo.toFixed(6)}`} target="_blank" rel="noreferrer">🧭 Arahkan (Google Maps)</a> })()}
               </div>
