@@ -56,6 +56,12 @@ export default function KawasanDashboard({ kawasan, plots, weather, seasons }: P
   const [theme, setTheme] = useState<'dark' | 'light'>('dark')
   const [layer, setLayer] = useState<'air' | 'fase' | 'ndvi' | 'nbr'>('air')
   const [selId, setSelId] = useState<string | null>(plots[0]?.id ?? null)
+  const [focus, setFocus] = useState<{ id: string; n: number } | null>(null)
+  // Pilih petak dari tabel/kartu → peta terbang ke petak itu & discroll ke peta
+  const lihatDiPeta = (id: string) => {
+    setSelId(id); setFocus((f) => ({ id, n: (f?.n ?? 0) + 1 }))
+    try { document.querySelector('.ssd .o-map')?.scrollIntoView({ behavior: 'smooth', block: 'start' }) } catch {}
+  }
   const [fc, setFc] = useState<Forecast | null>(null)
   const [menu, setMenu] = useState(false)
   const [done, setDone] = useState<Record<number, boolean>>({})
@@ -283,7 +289,7 @@ export default function KawasanDashboard({ kawasan, plots, weather, seasons }: P
             <h3 style={{ margin: 0 }}>Peta petak</h3>
             <div className="tabs">{(['air', 'fase', 'ndvi', 'nbr'] as const).map((l) => <button key={l} className={layer === l ? 'on' : ''} onClick={() => setLayer(l)}>{l === 'air' ? 'Air' : l === 'fase' ? 'Fase' : l === 'ndvi' ? 'Kehijauan' : 'Bekas bakar'}</button>)}</div>
           </div>
-          <div className="mapbox"><DashMap plots={mapPlots} onPick={setSelId} boundary={kawasan.boundary ?? null} /></div>
+          <div className="mapbox"><DashMap plots={mapPlots} onPick={setSelId} boundary={kawasan.boundary ?? null} focus={focus} /></div>
           <div className="row note">{legend.map(([c, l]) => <span key={l}><span className="dot" style={{ background: c }} />{l}</span>)}<span style={{ marginLeft: 'auto' }}>ⓘ Sentuh / arahkan ke petak untuk penjelasan</span></div>
 
         </div>
@@ -302,7 +308,7 @@ export default function KawasanDashboard({ kawasan, plots, weather, seasons }: P
             <thead><tr><th>Petak</th><th>Luas</th><th>Tanaman</th><th>Tanam</th><th>Perkiraan panen</th><th>Produktivitas lalu</th></tr></thead>
             <tbody>
               {P.map((p) => (
-                <tr key={p.id} className={p.id === sel?.id ? 'sel' : ''} onClick={() => setSelId(p.id)}>
+                <tr key={p.id} className={p.id === sel?.id ? 'sel' : ''} onClick={() => lihatDiPeta(p.id)}>
                   <td><span className="dot" style={{ background: color(p) }} /><b>Petak {p.no}</b></td>
                   <td>{nf(p.area, 2)} ha</td>
                   <td>Padi {p.variety ?? '–'} {p.phase && <span className="tag">{PHASE[p.phase]?.[0] ?? p.phase}</span>}</td>
@@ -316,7 +322,7 @@ export default function KawasanDashboard({ kawasan, plots, weather, seasons }: P
           </div>
           <div className="pcards scroll10">
             {P.map((p) => (
-              <div key={p.id} className={`pcard ${p.id === sel?.id ? 'sel' : ''}`} onClick={() => setSelId(p.id)}>
+              <div key={p.id} className={`pcard ${p.id === sel?.id ? 'sel' : ''}`} onClick={() => lihatDiPeta(p.id)}>
                 <div className="row" style={{ justifyContent: 'space-between' }}>
                   <b><span className="dot" style={{ background: color(p) }} />Petak {p.no} <span className="mut" style={{ fontWeight: 400 }}>· {nf(p.area, 2)} ha</span></b>
                   {p.phase && <span className="tag">{PHASE[p.phase]?.[0] ?? p.phase}</span>}
@@ -350,7 +356,12 @@ export default function KawasanDashboard({ kawasan, plots, weather, seasons }: P
                 <div className="k"><div className="l">Produktivitas lalu</div><b>{sel.prod != null ? `${nf(sel.prod)} t/ha` : '–'}</b></div>
                 <div className="k"><div className="l">Citra cerah terakhir</div><b>{sel.ndviDate ? fmt(day0(sel.ndviDate)) : '–'}</b></div>
               </div>
-              <Link href={`/kawasan/${kawasan.id}/plot/${sel.id}`} className="btn" style={{ display: 'block', textAlign: 'center', marginTop: 10 }}>Buka detail petak →</Link>
+              <div className="row" style={{ marginTop: 10, flexWrap: 'nowrap' }}>
+                <button className="ghost" style={{ flex: 1 }} onClick={() => lihatDiPeta(sel.id)}>📍 Lihat di peta</button>
+                {(() => { const r = rings(sel.geo); if (!r.length) return null; const la = r.reduce((a, q) => a + q[0], 0) / r.length, lo = r.reduce((a, q) => a + q[1], 0) / r.length
+                  return <a className="ghost" style={{ flex: 1, textAlign: 'center', textDecoration: 'none' }} href={`https://www.google.com/maps/search/?api=1&query=${la.toFixed(6)},${lo.toFixed(6)}`} target="_blank" rel="noreferrer">🧭 Arahkan (Google Maps)</a> })()}
+              </div>
+              <Link href={`/kawasan/${kawasan.id}/plot/${sel.id}`} className="btn" style={{ display: 'block', textAlign: 'center', marginTop: 8 }}>Buka detail petak →</Link>
             </div>
           )}
 
