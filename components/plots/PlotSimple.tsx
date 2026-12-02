@@ -40,6 +40,13 @@ function rings(geo: Props['plot']['geo']): [number, number][] {
   return (c ?? []).map(([lng, lat]) => [lat, lng])
 }
 
+// "22.000" / "22000" / "2500,5" → angka (titik ribuan gaya Indonesia didukung)
+function parseKg(v: string): number | null {
+  const t = v.trim().replace(/\s/g, '')
+  const n = /^\d{1,3}(\.\d{3})+$/.test(t) ? Number(t.replace(/\./g, '')) : Number(t.replace(',', '.'))
+  return Number.isFinite(n) ? n : null
+}
+
 async function compressImage(file: File): Promise<Blob> {
   const bitmap = await createImageBitmap(file)
   const scale = Math.min(1, 1600 / Math.max(bitmap.width, bitmap.height))
@@ -121,12 +128,25 @@ export default function PlotSimple({ kawasan, plot, logs, fields, seasons }: Pro
     } catch (x) { setErr(String(x)) } finally { setBusy(false) }
   }
   const [panenId, setPanenId] = useState<string | null>(null)
+  // Ubah data musim yang sudah tersimpan (salah ketik tanggal/varietas/hasil)
+  const [ubahId, setUbahId] = useState<string | null>(null)
+  const [u, setU] = useState({ tanam: '', varietas: '', panen: '', kg: '' })
+  async function simpanUbah(e: React.FormEvent, id: string) {
+    e.preventDefault(); setBusy(true); setErr(null)
+    try {
+      const body: Record<string, unknown> = { planting_date: u.tanam || null, crop_variety: u.varietas || null }
+      if (u.panen) { body.actual_harvest_date = u.panen; body.actual_harvest_kg = u.kg ? parseKg(u.kg) : null }
+      const r = await fetch(`/api/plots/${plot.id}/seasons/${id}`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
+      const j = await r.json(); if (!r.ok) { setErr(j.error ?? 'Gagal menyimpan'); return }
+      setUbahId(null); router.refresh()
+    } catch (x) { setErr(String(x)) } finally { setBusy(false) }
+  }
   const [pTgl, setPTgl] = useState(''); const [pKg, setPKg] = useState('')
   async function simpanPanen(e: React.FormEvent, id: string) {
     e.preventDefault(); if (!pTgl) return
     setBusy(true); setErr(null)
     try {
-      const r = await fetch(`/api/plots/${plot.id}/seasons/${id}`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ actual_harvest_date: pTgl, actual_harvest_kg: pKg ? parseFloat(pKg.replace(',', '.')) : null }) })
+      const r = await fetch(`/api/plots/${plot.id}/seasons/${id}`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ actual_harvest_date: pTgl, actual_harvest_kg: pKg ? parseKg(pKg) : null }) })
       const j = await r.json(); if (!r.ok) { setErr(j.error ?? 'Gagal menyimpan'); return }
       setPanenId(null); setPTgl(''); setPKg(''); router.refresh()
     } catch (x) { setErr(String(x)) } finally { setBusy(false) }
@@ -220,6 +240,17 @@ export default function PlotSimple({ kawasan, plot, logs, fields, seasons }: Pro
                   <span>Hasil<b>{s.actual_harvest_kg ? `${nf(s.actual_harvest_kg, 0)} kg` : '–'}</b></span>
                   <span>Produktivitas<b>{prod != null ? `${nf(prod)} t/ha` : '–'}</b></span>
                 </div>
+                {ubahId === s.id ? (
+                  <form onSubmit={(e) => simpanUbah(e, s.id)} className="form">
+                    <label style={label}>Tanggal tanam<input type="date" value={u.tanam} onChange={(e) => setU({ ...u, tanam: e.target.value })} style={input} /></label>
+                    <label style={label}>Varietas<input value={u.varietas} onChange={(e) => setU({ ...u, varietas: e.target.value })} style={input} /></label>
+                    {s.actual_harvest_date && <>
+                      <label style={label}>Tanggal panen<input type="date" value={u.panen} onChange={(e) => setU({ ...u, panen: e.target.value })} style={input} /></label>
+                      <label style={label}>Hasil panen (kg GKP)<input inputMode="decimal" value={u.kg} onChange={(e) => setU({ ...u, kg: e.target.value })} style={input} /></label>
+                    </>}
+                    <div className="row" style={{ marginTop: 12, justifyContent: 'flex-end' }}><button type="button" className="ghost" onClick={() => setUbahId(null)}>Batal</button><button className="btn" disabled={busy}>{busy ? 'Menyimpan…' : 'Simpan perubahan'}</button></div>
+                  </form>
+                ) : <button className="ghost" style={{ marginTop: 10, width: '100%' }} onClick={() => { setUbahId(s.id); setU({ tanam: s.planting_date ?? '', varietas: s.crop_variety ?? '', panen: s.actual_harvest_date ?? '', kg: s.actual_harvest_kg != null ? String(Math.round(Number(s.actual_harvest_kg))) : '' }) }}>✏️ Ubah data musim ini</button>}
                 {s.status === 'aktif' && !s.actual_harvest_date && (panenId === s.id ? (
                   <form onSubmit={(e) => simpanPanen(e, s.id)} className="form">
                     <label style={label}>Tanggal panen<input type="date" required value={pTgl} onChange={(e) => setPTgl(e.target.value)} style={input} /></label>
