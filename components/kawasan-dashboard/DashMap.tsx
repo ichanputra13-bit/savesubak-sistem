@@ -28,7 +28,13 @@ export default function DashMap({ plots, onPick, boundary = null }: { plots: Map
         <Polygon key={p.id + p.color + p.selected} positions={p.rings}
           pathOptions={{ color: '#fff', weight: p.selected ? 3 : 1, opacity: p.selected ? 1 : 0.6, fillColor: p.color, fillOpacity: 0.6 }}
           eventHandlers={{ click: () => onPick(p.id) }}>
-          <Tooltip sticky><div style={{ whiteSpace: 'pre-line', maxWidth: 280, fontSize: 12, lineHeight: 1.4 }}>{p.label}</div></Tooltip>
+          <Tooltip sticky className="sstip" direction="top" offset={[0, -8]}>
+            {(() => { const [t, h, ...rest] = p.label.split('\n'); return (<>
+              <div className="sstip-t"><span className="sstip-dot" style={{ background: p.color }} />{t}</div>
+              {h && <div className="sstip-h">{h}</div>}
+              {rest.length > 0 && <div className="sstip-b">{rest.join(' ')}</div>}
+            </>) })()}
+          </Tooltip>
         </Polygon>
       ))}
     </MapContainer>

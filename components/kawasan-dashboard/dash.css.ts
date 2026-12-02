@@ -60,6 +60,12 @@ export const DASH_CSS = `
 .ssd .pcard{background:var(--card2);border-radius:12px;padding:10px 12px;margin-bottom:8px;cursor:pointer;border:1px solid transparent}.ssd .pcard.sel{border-color:var(--leaf)}
 .ssd .pgrid{display:grid;grid-template-columns:1fr 1fr;gap:6px 12px;margin-top:8px;font-size:11px;color:var(--mut)}.ssd .pgrid b{display:block;color:var(--ink);font-size:13px}
 .ssd .hscroll{overflow-x:auto;-webkit-overflow-scrolling:touch}
+.leaflet-tooltip.sstip{width:300px;white-space:normal;padding:10px 12px;border-radius:12px;border:1px solid rgba(255,255,255,.12);background:rgba(18,28,22,.96);color:#e8efe6;box-shadow:0 8px 24px rgba(0,0,0,.35);font-family:inherit}
+.leaflet-tooltip.sstip:before{border-top-color:rgba(18,28,22,.96)}
+.ssd[data-theme=light] .leaflet-tooltip.sstip,.leaflet-tooltip.sstip.light{background:#fff;color:#17251b;border-color:#dfe6da}
+.sstip-t{font-size:12px;color:#8ea292;display:flex;align-items:center;gap:6px}.sstip-dot{width:10px;height:10px;border-radius:3px;display:inline-block;flex:none}
+.sstip-h{font-size:14px;font-weight:700;margin:4px 0 2px;line-height:1.3}
+.sstip-b{font-size:12px;line-height:1.45;opacity:.85}
 @media(max-width:1050px){.ssd .charts2{grid-template-columns:1fr}.ssd .wrap{grid-template-columns:1fr}.ssd .sum{grid-template-columns:1fr 1fr}}
 @media(max-width:760px){
 .ssd{font-size:13px}

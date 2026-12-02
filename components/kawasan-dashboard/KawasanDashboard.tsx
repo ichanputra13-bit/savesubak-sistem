@@ -120,20 +120,22 @@ export default function KawasanDashboard({ kawasan, plots, weather, seasons }: P
     const head = `Petak ${p.no}${p.variety ? ` · Padi ${p.variety}` : ''} · ${nf(p.area, 2)} ha`
     if (layer === 'fase') {
       const d = PHASE_INFO[p.phase ?? '']
-      return `${head}\n${d ?? 'Fase belum terbaca: belum ada citra satelit cerah untuk petak ini.'}`
+      if (!d) return `${head}\nFase belum terbaca\nBelum ada citra satelit cerah untuk petak ini (tertutup awan).`
+      const [judul, ...isi] = d.split(': ')
+      return `${head}\n${judul}\n${isi.join(': ')}`
     }
     if (layer === 'air') {
-      if (p.wet == null) return `${head}\nBelum ada data radar untuk petak ini.`
-      return `${head}\n${p.wet ? 'Tergenang' : `Kering ±${p.dryRun} hari`} (radar Sentinel-1, tembus awan).\nKering yang disengaja = pola AWD: hemat air dan mengurangi gas metana. Kalau tidak disengaja, cek saluran air.`
+      if (p.wet == null) return `${head}\nBelum ada data radar\nRadar Sentinel-1 belum merekam petak ini.`
+      return `${head}\n${p.wet ? 'Tergenang' : `Kering ±${p.dryRun} hari`}\nDari radar Sentinel-1 (tembus awan). Kering yang disengaja = pola AWD: hemat air dan mengurangi gas metana. Kalau tidak disengaja, cek saluran air.`
     }
     if (layer === 'nbr') {
       const v = nbrOf(p)
-      if (v == null) return `${head}\nNBR belum ada (belum ada citra cerah).`
-      return `${head}\nNBR ${nf(v, 2)} — ${v > 0.3 ? 'normal' : v > 0.1 ? 'waspada' : 'kemungkinan bekas bakar'}.\nNBR = indeks bekas bakar dari satelit. Nilai tinggi (>0,3) = tanaman/jerami utuh. Turun tajam atau di bawah 0,1 setelah panen = kemungkinan jerami dibakar.`
+      if (v == null) return `${head}\nNBR belum ada\nBelum ada citra satelit cerah.`
+      return `${head}\nNBR ${nf(v, 2)} · ${v > 0.3 ? 'normal' : v > 0.1 ? 'waspada' : 'kemungkinan bekas bakar'}\nNBR = indeks bekas bakar dari satelit. Nilai tinggi (>0,3) = tanaman/jerami utuh. Turun tajam atau di bawah 0,1 setelah panen = kemungkinan jerami dibakar.`
     }
-    if (p.ndvi == null) return `${head}\nKehijauan belum ada: belum ada citra satelit cerah (tertutup awan).`
+    if (p.ndvi == null) return `${head}\nKehijauan belum ada\nBelum ada citra satelit cerah (tertutup awan).`
     const lbl = p.ndvi > 0.7 ? 'sangat hijau' : p.ndvi > 0.55 ? 'hijau' : p.ndvi > 0.4 ? 'sedang' : p.ndvi > 0.2 ? 'rendah' : 'tanah terbuka'
-    return `${head}\nKehijauan (NDVI) ${nf(p.ndvi, 2)} — ${lbl}${p.ndviDate ? ` · citra ${fmt(day0(p.ndviDate))}` : ''}.\nNDVI mengukur seberapa rimbun dan sehat daun padi dari satelit: di bawah 0,2 tanah terbuka · 0,2–0,4 baru tanam/kurang sehat · 0,4–0,7 tumbuh baik · di atas 0,7 sangat rimbun.`
+    return `${head}\nKehijauan ${nf(p.ndvi, 2)} · ${lbl}\n${p.ndviDate ? `Citra ${fmt(day0(p.ndviDate))}. ` : ''}NDVI mengukur seberapa rimbun dan sehat daun padi dari satelit: di bawah 0,2 tanah terbuka · 0,2–0,4 baru tanam/kurang sehat · 0,4–0,7 tumbuh baik · di atas 0,7 sangat rimbun.`
   }
   const mapPlots: MapPlot[] = P.map((p) => ({ id: p.id, label: tip(p), rings: rings(p.geo), color: color(p), selected: p.id === sel?.id }))
 
