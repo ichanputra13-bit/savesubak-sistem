@@ -7,6 +7,7 @@ import { fetchTrueColorImage, uploadTrueColorImage } from '@/lib/sentinel-hub/tr
 import { fetchNbrImage, uploadNbrImage } from '@/lib/sentinel-hub/nbr'
 import { recomputeDnbrForPlot } from '@/lib/dnbr'
 import { CLOUD_COVER_THRESHOLD } from '@/lib/plot-geo'
+import { fetchSar } from '@/lib/sentinel-hub/sar'
 import {
   pickClearestInterval,
   NDVI_EVALSCRIPT,
@@ -27,13 +28,57 @@ interface Props {
   params: Promise<{ plotId: string }>
 }
 
-export async function POST(_req: NextRequest, { params }: Props) {
+// Petak kecil (< 0,2 ha ≈ <20 piksel Sentinel-2): 1 piksel awan saja sudah
+// ±5–10%, jadi ambang awan dilonggarkan supaya fase tetap bisa dihitung.
+const SMALL_PLOT_HA = 0.2
+const SMALL_PLOT_CLOUD_THRESHOLD = 30
+
+const round4 = (n: number) => Math.round(n * 10000) / 10000
+
+// Simpan data radar Sentinel-1 (tembus awan) 12 hari terakhir — dipakai kalau
+// foto optik tidak ada / tertutup awan. Mengembalikan jumlah pass tersimpan.
+async function saveSar(supabase: ReturnType<typeof createAdminClient>, plotId: string, geo: unknown) {
+  const to = new Date().toISOString().split('T')[0]
+  const from = new Date(Date.now() - 12 * 86400000).toISOString().split('T')[0]
+  const sar = await fetchSar(geo, from, to)
+  for (const r of sar) {
+    await supabase.from('satellite_logs').upsert({
+      plot_id: plotId,
+      scan_date: r.date,
+      sar_vv: round4(r.vv),
+      sar_vh: round4(r.vh),
+      sar_flood_index: round4(r.flood_index),
+      sar_orbit_direction: r.orbit_direction,
+      sar_source: 'sentinel-1',
+    }, { onConflict: 'plot_id,scan_date' })
+  }
+  return sar
+}
+
+function sentinelError(err: unknown) {
+  const msg = String((err as Error)?.message ?? err)
+  const quota = /\b(429|403)\b/.test(msg)
+  return NextResponse.json(
+    { error: quota ? 'Kuota/batas permintaan Sentinel tercapai' : `Sentinel error: ${msg.slice(0, 160)}`, code: quota ? 'kuota' : 'sentinel_error' },
+    { status: quota ? 429 : 502 }
+  )
+}
+
+export async function POST(req: NextRequest, { params }: Props) {
   const { plotId } = await params
   const supabase = createAdminClient()
 
+  // ?skipRecent=1 (dipakai tombol "Scan semua petak"): lewati petak yang
+  // sudah discan dalam 20 jam terakhir — hemat waktu & kuota Sentinel.
+  if (req.nextUrl.searchParams.get('skipRecent') === '1') {
+    const since = new Date(Date.now() - 20 * 3600000).toISOString()
+    const { count } = await supabase.from('satellite_logs').select('id', { count: 'exact', head: true }).eq('plot_id', plotId).gte('created_at', since)
+    if ((count ?? 0) > 0) return NextResponse.json({ ok: true, code: 'skipped' })
+  }
+
   // Ambil geo_data (GeoJSON) dari v_plots + planting_date dari musim aktif (planting_seasons)
   const [{ data: plot, error: plotErr }, { data: activeSeason }] = await Promise.all([
-    supabase.from('v_plots').select('id, geo_data, scan_interval_days').eq('id', plotId).single(),
+    supabase.from('v_plots').select('id, geo_data, scan_interval_days, area_ha').eq('id', plotId).single(),
     supabase.from('planting_seasons').select('planting_date').eq('plot_id', plotId).eq('status', 'aktif').order('created_at', { ascending: false }).limit(1).maybeSingle(),
   ])
 
@@ -63,19 +108,36 @@ export async function POST(_req: NextRequest, { params }: Props) {
   // cache in-memory, jadi ini tidak mengubah nilai token yang dipakai —
   // sebelumnya fetchStats lokal file ini memanggil getSentinelToken()
   // sendiri per-panggilan, 3x concurrent, hasil token tetap identik).
-  const token = await getSentinelToken()
-  const [ndviIntervals, ndwiIntervals, nbrIntervals] = await Promise.all([
-    fetchSentinelStats(token, plot.geo_data, NDVI_EVALSCRIPT, 'ndvi', fromDate, toDate),
-    fetchSentinelStats(token, plot.geo_data, NDWI_EVALSCRIPT, 'ndwi', fromDate, toDate),
-    fetchSentinelStats(token, plot.geo_data, NBR_STATS_EVALSCRIPT, 'nbr', fromDate, toDate),
-  ])
+  let ndviIntervals, ndwiIntervals, nbrIntervals
+  try {
+    const token = await getSentinelToken()
+    ;[ndviIntervals, ndwiIntervals, nbrIntervals] = await Promise.all([
+      fetchSentinelStats(token, plot.geo_data, NDVI_EVALSCRIPT, 'ndvi', fromDate, toDate),
+      fetchSentinelStats(token, plot.geo_data, NDWI_EVALSCRIPT, 'ndwi', fromDate, toDate),
+      fetchSentinelStats(token, plot.geo_data, NBR_STATS_EVALSCRIPT, 'nbr', fromDate, toDate),
+    ])
+  } catch (err) {
+    return sentinelError(err)
+  }
+
+  const cloudThreshold = Number(plot.area_ha ?? 1) < SMALL_PLOT_HA ? SMALL_PLOT_CLOUD_THRESHOLD : CLOUD_COVER_THRESHOLD
 
   // Pilih citra paling cerah (terbaru yang awan <= ambang; kalau tidak ada,
   // yang awannya paling sedikit) — lihat pickClearestInterval di formulas.ts
-  const validNdvi = pickClearestInterval(ndviIntervals, CLOUD_COVER_THRESHOLD)
+  const validNdvi = pickClearestInterval(ndviIntervals, cloudThreshold)
+  const bestCloud = validNdvi ? (validNdvi.outputs.cloudMask?.bands?.B0?.stats?.mean ?? 1) * 100 : 100
+
+  // Foto optik tidak ada / tertutup awan → simpan data radar (tembus awan)
+  let sarPasses = 0
+  if (!validNdvi || bestCloud > cloudThreshold) {
+    try { sarPasses = (await saveSar(supabase, plotId, plot.geo_data)).length } catch (err) {
+      if (!validNdvi) return sentinelError(err)
+    }
+  }
 
   if (!validNdvi) {
-    return NextResponse.json({ error: 'Tidak ada data Sentinel-2 dalam 30 hari terakhir untuk lokasi ini' }, { status: 422 })
+    if (sarPasses > 0) return NextResponse.json({ ok: true, code: 'sar_only', sar_passes: sarPasses })
+    return NextResponse.json({ error: 'Tidak ada data Sentinel-2 dalam 30 hari terakhir untuk lokasi ini', code: 'no_image' }, { status: 422 })
   }
 
   const scanDate = validNdvi.interval.from.split('T')[0]
@@ -91,7 +153,7 @@ export async function POST(_req: NextRequest, { params }: Props) {
   const matchNbr = nbrIntervals.find((d) => d.interval.from.split('T')[0] === scanDate)
   const nbrMean = matchNbr?.outputs?.nbr?.bands?.B0?.stats?.mean ?? null
 
-  const isValid = cloudPct <= CLOUD_COVER_THRESHOLD
+  const isValid = cloudPct <= cloudThreshold
   const estimated_phase = isValid ? estimatePhase(ndviMean, ndwiMean) : null
 
   // Metadata verifikasi (Catalog API) — terpisah dari Statistical API di atas.
@@ -142,6 +204,8 @@ export async function POST(_req: NextRequest, { params }: Props) {
 
   return NextResponse.json({
     ok: true,
+    code: isValid ? 'optical' : 'cloudy',
+    sar_passes: sarPasses,
     scan: inserted,
     adaptive: {
       mode: adaptive.mode,

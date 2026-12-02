@@ -66,14 +66,31 @@ export default function KawasanDashboard({ kawasan, plots, weather, seasons }: P
   const [menu, setMenu] = useState(false)
   const [done, setDone] = useState<Record<number, boolean>>({})
   const router = useRouter()
-  const [scan, setScan] = useState<{ done: number; total: number; ok: number; gagal: number; running: boolean } | null>(null)
+  type ScanStat = { done: number; total: number; ok: number; awan: number; kosong: number; lewat: number; error: number; errMsg: string; running: boolean }
+  const [scan, setScan] = useState<ScanStat | null>(null)
   async function scanAll() {
-    if (!window.confirm(`Scan ${plots.length} petak di ${kawasan.name}? Berjalan satu per satu, jangan tutup halaman ini.`)) return
-    let ok = 0, gagal = 0
-    setScan({ done: 0, total: plots.length, ok, gagal, running: true })
+    if (!window.confirm(`Scan ${plots.length} petak di ${kawasan.name}? Berjalan satu per satu (±5–10 detik per petak). Jangan tutup halaman atau kunci layar HP selama scan. Petak yang sudah discan hari ini dilewati.`)) return
+    const st: ScanStat = { done: 0, total: plots.length, ok: 0, awan: 0, kosong: 0, lewat: 0, error: 0, errMsg: '', running: true }
+    setScan({ ...st })
     for (let i = 0; i < plots.length; i++) {
-      try { const r = await fetch(`/api/plots/${plots[i].id}/scan`, { method: 'POST' }); if (r.ok) ok++; else gagal++ } catch { gagal++ }
-      setScan({ done: i + 1, total: plots.length, ok, gagal, running: i + 1 < plots.length })
+      let tries = 0
+      for (;;) {
+        tries++
+        let status = 0, j: { code?: string; error?: string } = {}
+        try { const r = await fetch(`/api/plots/${plots[i].id}/scan?skipRecent=1`, { method: 'POST' }); status = r.status; j = await r.json().catch(() => ({})) }
+        catch { status = -1; j = { error: 'Koneksi terputus (layar terkunci / sinyal?)' } }
+        // kena batas kuota / koneksi putus → tunggu lalu coba sekali lagi
+        if ((status === 429 || status === -1) && tries < 2) { await new Promise((r) => setTimeout(r, 8000)); continue }
+        if (status >= 200 && status < 300) {
+          if (j.code === 'skipped') st.lewat++
+          else if (j.code === 'sar_only' || j.code === 'cloudy') st.awan++
+          else st.ok++
+        } else if (status === 422) st.kosong++
+        else { st.error++; if (!st.errMsg) st.errMsg = j.error ?? `HTTP ${status}` }
+        break
+      }
+      st.done = i + 1; st.running = i + 1 < plots.length
+      setScan({ ...st })
       if (i + 1 < plots.length) await new Promise((r) => setTimeout(r, 1500))
     }
     router.refresh()
@@ -261,7 +278,7 @@ export default function KawasanDashboard({ kawasan, plots, weather, seasons }: P
           <Link href="/kawasan" className="ghost">← Semua kawasan</Link>
           <Link href={`/kawasan/${kawasan.id}/kelola`} className="ghost">✏️ Gambar / kelola petak</Link>
           <button className="btn" onClick={scanAll} disabled={scan?.running || plots.length === 0}>
-            {scan?.running ? `⟳ Scan ${scan.done}/${scan.total}…` : scan ? `✓ ${scan.ok} berhasil${scan.gagal ? `, ${scan.gagal} gagal` : ''}` : '⟳ Scan semua petak'}
+            {scan?.running ? `⟳ Scan ${scan.done}/${scan.total}…` : scan ? '✓ Scan selesai' : '⟳ Scan semua petak'}
           </button>
           <button className="ghost" onClick={toggleTheme} title="Ganti mode">{theme === 'dark' ? '☀︎ Terang' : '☾ Gelap'}</button>
         </div>
@@ -269,6 +286,13 @@ export default function KawasanDashboard({ kawasan, plots, weather, seasons }: P
       <div className="terr" />
 
       <div className="wrap">
+        {scan && (
+          <div className="card full" style={{ padding: '10px 14px', fontSize: 13, lineHeight: 1.6 }}>
+            <b>{scan.running ? `Scan berjalan ${scan.done}/${scan.total} — jangan tutup halaman / kunci layar` : `Hasil scan ${scan.total} petak`}</b>
+            <div>✅ {scan.ok} foto jelas · ☁️ {scan.awan} berawan (data radar disimpan) · 🚫 {scan.kosong} tidak ada foto · ⏭️ {scan.lewat} sudah discan hari ini{scan.error ? ` · ❌ ${scan.error} error` : ''}</div>
+            {scan.errMsg && <div style={{ opacity: .8 }}>Error pertama: {scan.errMsg}</div>}
+          </div>
+        )}
         <div className="strip full o-strip">
           {[
             ['Cuaca sekarang', fc ? `${wIcon(fc.days[0]?.code ?? 2)} ${nf(fc.temp, 0)}°C` : last?.temp != null ? `${nf(last.temp, 0)}°C` : '–', fc ? `lembap ${nf(fc.hum, 0)}%` : 'rata-rata harian'],
