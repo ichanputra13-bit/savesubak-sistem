@@ -20,7 +20,7 @@ export interface SimpleSeason { id: string; season_year: number; season_number: 
 
 interface Props {
   kawasan: { id: string; name: string }
-  plot: { id: string; no: number; variety: string | null; area: number; geo: { type: string; coordinates: number[][][] | number[][][][] } | null }
+  plot: { id: string; no: number; name?: string | null; owner?: string | null; variety: string | null; area: number; geo: { type: string; coordinates: number[][][] | number[][][][] } | null }
   logs: SimpleLog[]; fields: SimpleField[]; seasons: SimpleSeason[]
 }
 
@@ -161,7 +161,7 @@ export default function PlotSimple({ kawasan, plot, logs, fields, seasons }: Pro
       <div className="hdr">
         <Link href={`/kawasan/${kawasan.id}`} className="ghost" aria-label="Kembali">←</Link>
         <div style={{ background: '#fff', borderRadius: 12, padding: 3, display: 'flex' }}><Image src="/logo-save-subak.png" alt="Save Subak" width={34} height={34} unoptimized /></div>
-        <div><h1>Petak {plot.no}</h1><div className="mut" style={{ fontSize: 12 }}>{kawasan.name} · {nf(plot.area, 2)} ha · Padi {variety ?? '–'}</div></div>
+        <div><h1>Petak {plot.no}{plot.name && <span style={{ fontWeight: 400 }}> · {plot.name}</span>}</h1><div className="mut" style={{ fontSize: 12 }}>{plot.owner && <>Pemilik {plot.owner} · </>}{kawasan.name} · {nf(plot.area, 2)} ha · Padi {variety ?? '–'}</div></div>
         <button className="ghost hamb" onClick={() => setMenu(!menu)} aria-label="Menu">☰</button>
         <div className={`row hdr-act ${menu ? 'open' : ''}`}>
           <Link href={`/kawasan/${kawasan.id}/plot/${plot.id}/kelola`} className="ghost">⚙ Kelola lengkap (admin)</Link>

@@ -13,6 +13,7 @@ const DashMap = dynamic(() => import('./DashMap'), { ssr: false, loading: () => 
 
 export interface DashPlot {
   id: string; no: number; variety: string | null; area: number
+  name: string | null; owner: string | null // nama penggarap & pemilik (kalau beda) — INTERNAL, jangan tampil di halaman publik
   geo: { type: string; coordinates: number[][][] | number[][][][] } | null
   ndvi: number | null; ndviDate: string | null; lastImage: string | null; phase: string | null
   sar: { d: string; f: number }[]
@@ -62,6 +63,7 @@ export default function KawasanDashboard({ kawasan, plots, weather, seasons }: P
     setSelId(id); setFocus((f) => ({ id, n: (f?.n ?? 0) + 1 }))
     try { document.querySelector('.ssd .o-map')?.scrollIntoView({ behavior: 'smooth', block: 'start' }) } catch {}
   }
+  const [cari, setCari] = useState('')
   const [fc, setFc] = useState<Forecast | null>(null)
   const [menu, setMenu] = useState(false)
   const [done, setDone] = useState<Record<number, boolean>>({})
@@ -140,7 +142,7 @@ export default function KawasanDashboard({ kawasan, plots, weather, seasons }: P
     : [['#2e7d32', 'Sangat hijau'], ['#66bb6a', 'Hijau'], ['#cddc39', 'Sedang'], ['#f0a43a', 'Rendah'], ['#9e9e9e', 'Tak ada citra cerah']]
   // Penjelasan untuk tooltip petak (sesuai mode peta)
   const tip = (p: typeof P[number]): string => {
-    const head = `Petak ${p.no}${p.variety ? ` · Padi ${p.variety}` : ''} · ${nf(p.area, 2)} ha`
+    const head = `Petak ${p.no}${p.name ? ` · ${p.name}` : ''} · ${nf(p.area, 2)} ha${p.variety ? ` · Padi ${p.variety}` : ''}`
     if (layer === 'fase') {
       const d = PHASE_INFO[p.phase ?? '']
       if (!d) return `${head}\nFase belum terbaca\nBelum ada citra satelit cerah untuk petak ini (tertutup awan).`
@@ -160,6 +162,8 @@ export default function KawasanDashboard({ kawasan, plots, weather, seasons }: P
     const lbl = p.ndvi > 0.7 ? 'sangat hijau' : p.ndvi > 0.55 ? 'hijau' : p.ndvi > 0.4 ? 'sedang' : p.ndvi > 0.2 ? 'rendah' : 'tanah terbuka'
     return `${head}\nKehijauan ${nf(p.ndvi, 2)} · ${lbl}\n${p.ndviDate ? `Citra ${fmt(day0(p.ndviDate))}. ` : ''}NDVI mengukur seberapa rimbun dan sehat daun padi dari satelit: di bawah 0,2 tanah terbuka · 0,2–0,4 baru tanam/kurang sehat · 0,4–0,7 tumbuh baik · di atas 0,7 sangat rimbun.`
   }
+  const q = cari.trim().toLowerCase()
+  const PF = q ? P.filter((p) => `petak ${p.no} ${p.name ?? ''} ${p.owner ?? ''} ${p.variety ?? ''}`.toLowerCase().includes(q)) : P
   const mapPlots: MapPlot[] = P.map((p) => ({ id: p.id, label: tip(p), rings: rings(p.geo), color: color(p), selected: p.id === sel?.id }))
 
   // ── ringkasan ──
@@ -330,13 +334,16 @@ export default function KawasanDashboard({ kawasan, plots, weather, seasons }: P
               ['Panen terdekat', nextPanen ? fmt(nextPanen) : '–', nextPanen ? `${Math.round((+nextPanen - +today) / DAY)} hari lagi` : 'tanggal tanam belum diisi'],
             ].map((k) => <div key={k[0]} className="k"><div className="l">{k[0]}</div><div className="v">{k[1]}</div><div className="l">{k[2]}</div></div>)}
           </div>
+          <input className="cari" type="search" value={cari} onChange={(e) => setCari(e.target.value)} placeholder={`🔍 Cari nama petani / nomor petak (${P.length} petak)`} />
+          {q && <div className="mut" style={{ fontSize: 12, margin: '4px 0 6px' }}>{PF.length} petak cocok</div>}
           <div className="scroll10 ptwrap">
           <table className="pt">
-            <thead><tr><th>Petak</th><th>Luas</th><th>Tanaman</th><th>Tanam</th><th>Perkiraan panen</th><th>Produktivitas lalu</th></tr></thead>
+            <thead><tr><th>Petak</th><th>Petani</th><th>Luas</th><th>Tanaman</th><th>Tanam</th><th>Perkiraan panen</th><th>Produktivitas lalu</th></tr></thead>
             <tbody>
-              {P.map((p) => (
+              {PF.map((p) => (
                 <tr key={p.id} className={p.id === sel?.id ? 'sel' : ''} onClick={() => lihatDiPeta(p.id)}>
                   <td><span className="dot" style={{ background: color(p) }} /><b>Petak {p.no}</b></td>
+                  <td>{p.name ?? <span className="mut">–</span>}{p.owner && <div className="mut" style={{ fontSize: 11 }}>pemilik: {p.owner}</div>}</td>
                   <td>{nf(p.area, 2)} ha</td>
                   <td>Padi {p.variety ?? '–'} {p.phase && <span className="tag">{PHASE[p.phase]?.[0] ?? p.phase}</span>}</td>
                   <td>{p.tanam ? `${fmt(p.tanam)} ✓` : <span className="mut">belum diisi</span>}</td>
@@ -348,10 +355,10 @@ export default function KawasanDashboard({ kawasan, plots, weather, seasons }: P
           </table>
           </div>
           <div className="pcards scroll10">
-            {P.map((p) => (
+            {PF.map((p) => (
               <div key={p.id} className={`pcard ${p.id === sel?.id ? 'sel' : ''}`} onClick={() => lihatDiPeta(p.id)}>
                 <div className="row" style={{ justifyContent: 'space-between' }}>
-                  <b><span className="dot" style={{ background: color(p) }} />Petak {p.no} <span className="mut" style={{ fontWeight: 400 }}>· {nf(p.area, 2)} ha</span></b>
+                  <b><span className="dot" style={{ background: color(p) }} />Petak {p.no}{p.name && <> · {p.name}</>} <span className="mut" style={{ fontWeight: 400 }}>· {nf(p.area, 2)} ha</span></b>
                   {p.phase && <span className="tag">{PHASE[p.phase]?.[0] ?? p.phase}</span>}
                 </div>
                 <div className="pgrid">
@@ -371,7 +378,7 @@ export default function KawasanDashboard({ kawasan, plots, weather, seasons }: P
           {sel && (
             <div className="card o-info">
               <h3>Info petak lahan</h3>
-              <div className="row" style={{ justifyContent: 'space-between' }}><b style={{ fontSize: 18 }}>Petak {sel.no}</b>
+              <div className="row" style={{ justifyContent: 'space-between' }}><div><b style={{ fontSize: 18 }}>Petak {sel.no}</b>{sel.name && <div style={{ fontSize: 14, marginTop: 2 }}>{sel.name}{sel.owner && <span className="mut"> · pemilik {sel.owner}</span>}</div>}</div>
                 <span className="tag" style={{ color: sel.wet == null ? undefined : sel.wet ? '#3fb6d3' : '#c9a46a' }}>{sel.wet == null ? 'Belum ada radar' : sel.wet ? 'Tergenang' : 'Kering'}</span></div>
               <div className="kpis" style={{ marginTop: 8 }}>
                 <div className="k"><div className="l">Luas</div><b>{nf(sel.area, 2)} ha</b></div>

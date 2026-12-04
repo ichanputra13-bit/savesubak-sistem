@@ -16,7 +16,7 @@ export const dynamic = 'force-dynamic'
 const CLEAR = 15
 
 type Log = { d: string; ndvi: number | null; ndwi: number | null; nbr: number | null; cloud: number | null; sar: number | null; phase: string | null }
-type RawPlot = { id: string; no: number; variety: string | null; area: number; geo: DashPlot['geo']; ndvi: number | null; ndviDate: string | null; lastImage: string | null; logs: Log[] }
+type RawPlot = { id: string; no: number; variety: string | null; area: number; farmer?: string | null; owner?: string | null; tenant?: string | null; geo: DashPlot['geo']; ndvi: number | null; ndviDate: string | null; lastImage: string | null; logs: Log[] }
 type Raw = {
   kawasan: { id: string; name: string; local_term: string | null; region: string | null; boundary_geojson: unknown } | null
   plots: RawPlot[]; weather: DashWeather[]; seasons: DashSeason[]
@@ -28,7 +28,7 @@ const loadDashboard = unstable_cache(
     if (error) throw new Error(error.message)
     return data as Raw | null
   },
-  ['dashboard-kawasan-v1'],
+  ['dashboard-kawasan-v2'],
   { revalidate: 300, tags: [DASHBOARD_TAG] }
 )
 
@@ -51,6 +51,7 @@ export default async function KawasanDashboardPage({ params }: Props) {
     const phase = [...logs].reverse().find((l) => l.phase)?.phase ?? null
     return {
       id: p.id, no: p.no, variety: p.variety, area: Number(p.area) || 0, geo: p.geo,
+      name: p.tenant ?? p.farmer ?? p.owner ?? null, owner: p.owner && p.owner !== (p.tenant ?? p.farmer) ? p.owner : null,
       ndvi: p.ndvi, ndviDate: p.ndviDate, lastImage: p.lastImage, phase,
       sar: logs.filter((l) => l.sar != null).map((l) => ({ d: l.d, f: l.sar as number })),
       phases: logs.filter((l) => l.phase).map((l) => ({ d: l.d, p: l.phase as string })),

@@ -11,6 +11,7 @@ export const DASH_CSS = `
 .ssd .ghost{background:var(--chip);color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:7px 12px;cursor:pointer;font-size:13px}
 .ssd .wrap{max-width:1460px;margin:0 auto;padding:16px 22px;display:grid;grid-template-columns:minmax(0,1fr) 390px;gap:16px}
 .ssd .full{grid-column:1/-1}
+.ssd .cari{width:100%;margin:12px 0 8px;padding:9px 12px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:inherit;font:inherit;font-size:14px}
 .ssd .card{background:var(--card);border:1px solid var(--line);border-radius:6px 18px 6px 18px;padding:16px 18px}
 .ssd h3{margin:0 0 10px;font-size:12px;text-transform:uppercase;letter-spacing:.08em;color:var(--mut);display:flex;align-items:center;gap:8px;font-weight:700}
 .ssd h3:before{content:"";width:14px;height:3px;background:var(--leaf);border-radius:2px}
