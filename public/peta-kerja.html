@@ -18,7 +18,8 @@ canvas{max-width:100%;height:auto;background:#fff;box-shadow:0 6px 30px rgba(0,0
 @media print{.bar,.help{display:none}.wrap{padding:0}canvas{box-shadow:none;width:100%;max-width:none}body{background:#fff}}
 </style>
 <style id="pagesize">@page{size:A3 landscape;margin:0}</style>
-<script src="https://unpkg.com/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
+<script src="/vendor/jspdf.umd.min.js"></script>
+<script>if(!window.jspdf){document.write('<script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"><\/script>')}</script>
 </head>
 <body>
 <div class="bar">
@@ -76,7 +77,7 @@ const url=(z,x,y)=>`https://server.arcgisonline.com/ArcGIS/rest/services/World_I
 
 async function dlPdf(){
   if(!window.__GEOREF){msg('Tekan "Buat peta" dulu, tunggu sampai Selesai, baru unduh PDF.');return}
-  if(!window.jspdf){msg('Pustaka PDF belum termuat, cek internet lalu coba lagi.');return}
+  if(!window.jspdf){msg('Pustaka PDF belum termuat. Buka lewat browser (Safari/Chrome) di savesubak-agrimrv.vercel.app/peta-kerja.html, jangan dari pratinjau file.');return}
   try{msg('Menyiapkan PDF…');const g=window.__GEOREF;const[w,h]=PAPER[g.paper];const L=g.orientation==='landscape';
     const doc=new window.jspdf.jsPDF({orientation:L?'landscape':'portrait',unit:'mm',format:g.paper.toLowerCase(),compress:true});
     const img=cv.toDataURL('image/jpeg',0.92);doc.addImage(img,'JPEG',0,0,L?w:h,L?h:w);
