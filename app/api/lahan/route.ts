@@ -15,6 +15,9 @@ export async function POST(req: NextRequest) {
   if (!pemilik) return NextResponse.json({ error: 'Nama pemilik wajib diisi' }, { status: 400 })
   const jl = ['organik', 'konversi', 'regenerative', 'umum'].includes(b.jenis_lahan) ? b.jenis_lahan : null
 
+  // pencatat: isian formulir, atau nama akun login (mis. "gede")
+  let akun: string | null = null
+  try { const h = req.headers.get('authorization') ?? ''; if (h.startsWith('Basic ')) akun = atob(h.slice(6)).split(':')[0].trim() || null } catch {}
   const supabase = createAdminClient()
   const { data: k } = await supabase.from('kawasan').select('id, kode').eq('id', b.kawasan_id).maybeSingle()
   if (!k) return NextResponse.json({ error: 'Subak tidak ditemukan' }, { status: 404 })
@@ -35,7 +38,7 @@ export async function POST(req: NextRequest) {
       nama_pemilik: pemilik, nama_penggarap: t(b.nama_penggarap, 120) ?? pemilik, hp: t(b.hp, 30),
       luas_are: num(b.luas_are), jenis_lahan: jl, varietas: t(b.varietas, 80), patokan: t(b.patokan, 300),
       lat: Number.isFinite(lat) && lat !== 0 ? lat : null, lng: Number.isFinite(lng) && lng !== 0 ? lng : null,
-      catatan: t(b.catatan, 1000), dibuat_oleh: t(b.dibuat_oleh, 80),
+      catatan: t(b.catatan, 1000), dibuat_oleh: t(b.dibuat_oleh, 80) ?? akun,
     }).select('id, kode').single()
     if (!error) return NextResponse.json(data)
     if (!/duplicate|unique/i.test(error.message)) return NextResponse.json({ error: error.message }, { status: 500 })

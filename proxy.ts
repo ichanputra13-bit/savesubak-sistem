@@ -13,8 +13,17 @@ export function proxy(request: NextRequest) {
   if (header.startsWith('Basic ')) {
     try {
       const decoded = atob(header.slice(6))
-      const pass = decoded.slice(decoded.indexOf(':') + 1)
+      const i = decoded.indexOf(':')
+      const user = decoded.slice(0, i).trim().toLowerCase()
+      const pass = decoded.slice(i + 1)
       if (pass === password) return NextResponse.next()
+      // Akun tambahan per orang (env DEMO_USERS = "gede:xxxx,nama2:yyyy") — 04 Des 2026
+      for (const pair of (process.env.DEMO_USERS ?? '').split(',')) {
+        const j = pair.indexOf(':')
+        if (j > 0 && user === pair.slice(0, j).trim().toLowerCase() && pass === pair.slice(j + 1)) {
+          return NextResponse.next()
+        }
+      }
     } catch {}
   }
   return new NextResponse('Masukkan password demo Save Subak.', {
