@@ -2357,3 +2357,23 @@ Kalau hasilnya cuma `spatial_ref_sys` yang `rowsecurity=false` → aman, insiden
 **Status berikutnya:** Bangun formulir /daftar + profil publik subak; tunggu DNS & akses repo savesubak.org dari developer
 
 ---
+
+## [2026-12-04 18:40] — Nama petani & edit petak di dashboard baru; Profil subak Bagian 1 (formulir /daftar + persetujuan)
+
+**Dikerjakan:**
+- RPC `dashboard_kawasan` kini mengirim `farmer/owner/tenant/status`; dashboard & halaman petak menampilkan nama penggarap (+ pemilik kalau beda) dan kolom pencarian
+- Mode gambar & edit petak langsung di peta dashboard (Geoman): gambar baru + form (penggarap wajib, pemilik, varietas, status), edit batas + data, hapus (soft delete); PATCH /api/plots/[id] terima nama_penggarap (sinkron farmer_name), nama_pemilik, crop_variety
+- Peta dashboard: `maxNativeZoom 18`, zoom maks 20, fokus petak maks zoom 18 (sebelumnya foto Esri hilang di zoom 19 — terlihat di rekaman Ichan, Selan Bawak)
+- Migration v25 (+v25b policy restrictive server-only, RLS terverifikasi 4 tabel): profil kawasan, prajuru, munduk, foto, pendaftaran, bucket `kawasan-foto`
+- /daftar (publik, tanpa password — dikecualikan di proxy.ts bersama /api/daftar): formulir bercabang, upload foto terkompres, honeypot; `?t=<profil_token>` = lengkapi profil kawasan lama (prefill)
+- /pendaftaran (di balik password): daftar menunggu/riwayat, Setujui (buat kawasan baru atau perbarui profil: prajuru & munduk diganti, foto ditambah) / Tolak; banner di /kawasan
+- Data awal: jenis, kode (SGH/SGL/TMB/SLB/SDM), desa/kec/kab dan munduk Sangeh (MM Munduk Mumbul — kelian I Wayan Sukrayasa, MJ Munduk Jemeng) dari Sheet Gede; Regenerative diberi program {Regenerative, Astungkara Way}
+
+**Keputusan/catatan penting:**
+- Isi formulir publik TIDAK langsung mengubah data — selalu lewat persetujuan Admin
+- Nama petani & no. HP pengurus = internal; halaman publik (Bagian 2/Tahap 3) wajib menyembunyikannya
+- Halaman lama /kelola masih ada (tautan "Kelola lanjutan") sampai KML & sertifikat dipindah
+
+**Status berikutnya:** Bagian 2 — halaman profil publik subak (tab Profil subak | Data lahan) sesuai mockup; Bagian 3 — batas subak/munduk & lapisan air/pura di peta
+
+---

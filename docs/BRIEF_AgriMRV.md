@@ -199,6 +199,13 @@ Notifikasi otomatis: alert anomali NDVI turun drastis, laporan ringkasan musim s
 
 ## RIWAYAT KEPUTUSAN (per tahap, ringkas)
 
+**Keputusan Save Subak Sistem (04 Des 2026):**
+- Profil subak/kelompok disimpan sebagai kolom di `kawasan` + tabel anak `kawasan_prajuru`, `kawasan_munduk`, `kawasan_foto` (migration v25). Jenis kawasan: subak / kelompok_tani / gapoktan / individu / perusahaan; "program/mitra" (Save Subak, Astungkara Way, Regenerative, organik) adalah tag `program[]`, BUKAN jenis.
+- Pendaftaran dari publik lewat formulir sistem sendiri (/daftar), bukan Google Form — data masuk `pendaftaran_kawasan` (status menunggu) dan baru diterapkan setelah Admin menyetujui. Lengkapi profil kawasan lama memakai `profil_token` rahasia per kawasan.
+- Nama petani & no. HP = data internal: tampil di dashboard (masih di balik password demo), wajib disembunyikan di halaman publik.
+- Aset publik (video/ilustrasi presentasi) disajikan dari /media di Vercel tanpa password; presentasi Netlify memanggilnya dengan URL absolut.
+
+
 **Keputusan formula karbon v1.1 (03 Juli 2026):**
 - CH4 (metana): GWP100 ≈27x CO2 (IPCC AR6), dihasilkan bakteri anaerobik di tanah tergenang terus-menerus — inilah yang direduksi lewat AWD
 - N2O (dinitrogen oksida): GWP100 ≈273x CO2 (IPCC AR6), justru muncul saat tanah kering/beroksigen — kebalikan dari CH4. AWD menekan CH4 32-43% tapi menaikkan N2O 7,4-23,4% (trade-off penting yang sebelumnya tidak dihitung)

@@ -243,13 +243,17 @@ Rebranding agrimrv → **Save Subak Sistem**. Alamat publik direncanakan **siste
 - [x] Peta kerja cetak (peta-kerja.html) A0–A4 + PDF, jsPDF disimpan lokal
 - [x] Google Sheet pendataan lahan untuk tim lapangan (Gede)
 - [x] Presentasi Save Subak (savesubak.netlify.app) v9: Journey memakai ilustrasi & video Google Flow (aset di /media/journey, publik)
+- [x] Dashboard: nama petani (penggarap/pemilik) di tabel, kartu, info & tooltip + pencarian (INTERNAL — sembunyikan di halaman publik nanti)
+- [x] Dashboard: gambar petak baru & edit petak (batas, nama, varietas, status, hapus) langsung di peta baru; foto satelit tidak hilang saat zoom dekat
+- [x] **Profil subak — Bagian 1 (4 Des 2026):** skema v25 (kolom profil di `kawasan`, tabel `kawasan_prajuru`, `kawasan_munduk`, `kawasan_foto`, `pendaftaran_kawasan`, bucket `kawasan-foto`), formulir publik **/daftar** bercabang (Subak/KT/Gapoktan/Individu/Perusahaan, prajuru termasuk panglima, munduk, air/pura/batas, cerita, foto), halaman **/pendaftaran** (setujui → buat/perbarui kawasan), tombol **📋 Link lengkapi profil** per kawasan (`/daftar?t=<profil_token>`); data awal kode/desa/munduk dari Sheet Gede diimpor
 
 **Berikutnya — Save Subak Sistem:**
-- [ ] Formulir pendaftaran subak/kelompok di sistem (/daftar), bercabang Subak / Kelompok Tani / Gapoktan / Individu; prajuru (pekaseh, panglima, penyarikan, petengen, dll), munduk/tempek, sumber air, foto; masuk sebagai "menunggu persetujuan" → disetujui jadi kawasan; tombol "Lengkapi profil" untuk kawasan lama
-- [ ] Profil publik subak (tab Profil subak | Data lahan): foto sampul, cerita, fakta, galeri, status organik otomatis, prajuru (No. HP hanya untuk login), batas U/S/T/B — mockup sudah disetujui
-- [ ] Peta: tombol on/off Batas subak & Batas munduk, lapisan sumber air & pura; alat gambar batas subak/munduk
+- [x] Formulir pendaftaran subak/kelompok (/daftar) — selesai Bagian 1, lihat di atas
+- [ ] **Bagian 2 (berikutnya):** Profil publik subak (tab Profil subak | Data lahan): foto sampul, cerita, fakta, galeri, status organik otomatis, prajuru (No. HP hanya untuk login), batas U/S/T/B — mockup sudah disetujui
+- [ ] **Bagian 3:** Peta: tombol on/off Batas subak & Batas munduk, lapisan sumber air & pura; alat gambar batas subak/munduk
 - [ ] "Program / mitra" sebagai tag terpisah dari jenis kawasan (mis. Astungkara Way, Regenerative); kawasan "Regenerative" ditata ulang jadi program
 - [ ] Surat Pernyataan Keikutsertaan (kop Save Subak, 1 halaman + QR ke formulir /daftar): Save Subak membantu mendata & memasarkan, tanpa hak/kewajiban rinci
+- [ ] Pindahkan impor KML & data sertifikat ke tampilan baru, lalu hapus halaman lama (/kelola)
 - [ ] Tombol "Cetak peta" di dashboard yang mengambil batas & petak dari sistem (peta-kerja terintegrasi)
 - [ ] Koreksi fase pasca-panen (pakai catatan panen ≤45 hari / penurunan NDVI)
 - [ ] Tahap 3 publik: halaman depan peta Bali + subak mitra bisa diklik; buka kunci password khusus halaman publik
