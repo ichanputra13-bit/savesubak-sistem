@@ -99,7 +99,7 @@ h2{font-size:54px;line-height:1.06}
   <div class="nav"><button id="prev" aria-label="Previous">‹</button><button id="next" aria-label="Next">›</button></div>
   <a class="tautan" id="tautan" href="penelusuran.html" onclick="if(parent!==window){parent.postMessage({ssGo:3},'*');return false}" data-i="lihat"></a>
 
-  <div id="pg" class="media"><div class="sc" data-n="0"><video id="v0" muted playsinline preload="auto" poster="img/journey/journey-1-tanam.webp" src="vid/journey-1-tanam.mp4"></video></div><div class="sc kb" data-n="1"><img src="img/journey/journey-2-panen.webp" alt=""></div><div class="sc kb" data-n="2"><img src="img/journey/journey-3-giling.webp" alt=""></div><div class="sc kb" data-n="3"><img src="img/journey/journey-4-kirim.webp" alt=""></div><div class="sc kb" data-n="4"><img src="img/journey/journey-5-meja.webp" alt=""></div></div>
+  <div id="pg" class="media"><div class="sc" data-n="0"><video id="v0" muted playsinline preload="auto" poster="img/journey/journey-1-tanam.webp" src="vid/journey-1-tanam.mp4"></video></div><div class="sc" data-n="1"><video id="v1" loop muted playsinline preload="metadata" poster="img/journey/journey-2-panen.webp" src="vid/journey-2-panen.mp4"></video></div><div class="sc" data-n="2"><video id="v2" loop muted playsinline preload="metadata" poster="img/journey/journey-3-giling.webp" src="vid/journey-3-giling.mp4"></video></div><div class="sc" data-n="3"><video id="v3" loop muted playsinline preload="metadata" poster="img/journey/journey-4-kirim.webp" src="vid/journey-4-kirim.mp4"></video></div><div class="sc" data-n="4"><video id="v4" loop muted playsinline preload="metadata" poster="img/journey/journey-5-meja.webp" src="vid/journey-5-meja.mp4"></video></div></div>
   <div class="jalan" id="jalan"><svg class="alur" viewBox="0 0 1104 84" id="alur"></svg></div>
 </div>
 <script>
@@ -118,7 +118,7 @@ h2{font-size:54px;line-height:1.06}
     document.getElementById('t-judul').innerHTML=d.t;
     document.getElementById('t-pts').innerHTML=d.p.map(function(p){return '<div class="pt"><svg viewBox="0 0 32 32">'+IC[p[0]]+'</svg><span>'+p[1]+'</span></div>';}).join('');
     document.querySelectorAll('.sc').forEach(function(g){g.classList.toggle('on',+g.dataset.n===idx);});
-    var v0=document.getElementById('v0');if(v0){if(idx===0){if(restart||v0.paused){try{v0.currentTime=0;var pr=v0.play();if(pr&&pr.catch)pr.catch(function(){});}catch(e){}}}else{try{v0.pause();}catch(e){}}}
+    document.querySelectorAll('.media video').forEach(function(v,i){if(i===idx){if(restart||v.paused){try{v.currentTime=0;var pr=v.play();if(pr&&pr.catch)pr.catch(function(){});}catch(e){}}}else{try{v.pause();}catch(e){}}});
     document.getElementById('hij').setAttribute('d',idx?path(idx):'M0 40');
     var tl=document.getElementById('tl');tl.innerHTML='';
     X.forEach(function(x,i){var g=document.createElementNS(NS,'g');g.setAttribute('class','tl');g.setAttribute('tabindex','0');g.setAttribute('role','button');g.setAttribute('aria-label',L.names[i]);
@@ -137,7 +137,7 @@ h2{font-size:54px;line-height:1.06}
   document.getElementById('prev').onclick=function(){go(idx-1)};document.getElementById('next').onclick=function(){go(idx+1)};
   addEventListener('keydown',function(e){if(e.key==='ArrowRight'||e.key===' '||e.key==='PageDown'){e.preventDefault();go(idx+1);}if(e.key==='ArrowLeft'||e.key==='PageUp'){e.preventDefault();go(idx-1);}});
   render(false);
-  if(window.matchMedia&&matchMedia('(prefers-reduced-motion:reduce)').matches){var vv=document.getElementById('v0');if(vv){vv.autoplay=false;try{vv.pause();}catch(e){}}}
+  if(window.matchMedia&&matchMedia('(prefers-reduced-motion:reduce)').matches){document.querySelectorAll('.media video').forEach(function(v){try{v.pause();}catch(e){}});}
   var st=document.getElementById('stage');function fit(){var k=Math.min(innerWidth/1280,innerHeight/720);st.style.transform='scale('+k+')';}
   addEventListener('resize',fit);fit();
 })();
