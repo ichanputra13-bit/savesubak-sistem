@@ -11,6 +11,15 @@ export const DASH_CSS = `
 .ssd .ghost{background:var(--chip);color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:7px 12px;cursor:pointer;font-size:13px}
 .ssd .wrap{max-width:1460px;margin:0 auto;padding:16px 22px;display:grid;grid-template-columns:minmax(0,1fr) 390px;gap:16px}
 .ssd .full{grid-column:1/-1}
+.ssd .edbar{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0 0}
+.ssd .edbox{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:10px 0 0;padding:10px 12px;border-radius:10px;border:1px solid #ffeb3b;background:rgba(255,235,59,.08);font-size:13px}
+.ssd .edbox span{flex:1;min-width:220px;color:var(--mut)}
+.ssd .edform{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px;padding:14px;border-radius:12px;border:1px solid var(--line);background:var(--card)}
+.ssd .edform>b,.ssd .edform>.row,.ssd .edform>div{grid-column:1/-1}
+.ssd .edform label{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--mut)}
+.ssd .edform input,.ssd .edform select{padding:9px 10px;border-radius:8px;border:1px solid var(--line);background:transparent;color:inherit;font:inherit;font-size:14px}
+.ssd .edform select option{color:#111}
+@media(max-width:760px){.ssd .edform{grid-template-columns:1fr}}
 .ssd .cari{width:100%;margin:12px 0 8px;padding:9px 12px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:inherit;font:inherit;font-size:14px}
 .ssd .card{background:var(--card);border:1px solid var(--line);border-radius:6px 18px 6px 18px;padding:16px 18px}
 .ssd h3{margin:0 0 10px;font-size:12px;text-transform:uppercase;letter-spacing:.08em;color:var(--mut);display:flex;align-items:center;gap:8px;font-weight:700}

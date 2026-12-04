@@ -10,12 +10,19 @@ export async function PATCH(
   const { plotId } = await params
   const body = await req.json()
 
-  const ALLOWED = ['is_deleted', 'geo_data', 'area_ha', 'status_lahan', 'nama_lso', 'nomor_sertifikat', 'tanggal_kadaluarsa'] as const
+  const ALLOWED = ['is_deleted', 'geo_data', 'area_ha', 'status_lahan', 'nama_lso', 'nomor_sertifikat', 'tanggal_kadaluarsa', 'nama_pemilik', 'nama_penggarap', 'crop_variety'] as const
   const patch: Record<string, unknown> = {}
   for (const key of ALLOWED) {
     if (key in body) patch[key] = body[key]
   }
 
+  for (const k of ['nama_pemilik', 'nama_penggarap', 'crop_variety'] as const) {
+    if (k in patch) patch[k] = typeof patch[k] === 'string' ? ((patch[k] as string).trim() || null) : null
+  }
+  if ('nama_penggarap' in patch) {
+    if (!patch.nama_penggarap) return NextResponse.json({ error: 'Nama penggarap wajib diisi' }, { status: 400 })
+    patch.farmer_name = patch.nama_penggarap // kolom lama tetap disamakan
+  }
   if (Object.keys(patch).length === 0) {
     return NextResponse.json({ error: 'Tidak ada field yang diupdate' }, { status: 400 })
   }

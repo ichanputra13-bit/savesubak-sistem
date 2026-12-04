@@ -7,13 +7,13 @@ import Image from 'next/image'
 import { useEffect, useMemo, useState } from 'react'
 import { DASH_CSS } from './dash.css'
 import { moonEvents, rayaBetween, sasihMonths, wukuOf } from '@/lib/bali-calendar'
-import type { MapPlot } from './DashMap'
+import type { MapPlot, Geo } from './DashMap'
 
 const DashMap = dynamic(() => import('./DashMap'), { ssr: false, loading: () => <div style={{ height: '100%' }} /> })
 
 export interface DashPlot {
   id: string; no: number; variety: string | null; area: number
-  name: string | null; owner: string | null // nama penggarap & pemilik (kalau beda) — INTERNAL, jangan tampil di halaman publik
+  name: string | null; owner: string | null; status: string | null // nama penggarap & pemilik (kalau beda) — INTERNAL, jangan tampil di halaman publik
   geo: { type: string; coordinates: number[][][] | number[][][][] } | null
   ndvi: number | null; ndviDate: string | null; lastImage: string | null; phase: string | null
   sar: { d: string; f: number }[]
@@ -64,6 +64,13 @@ export default function KawasanDashboard({ kawasan, plots, weather, seasons }: P
     try { document.querySelector('.ssd .o-map')?.scrollIntoView({ behavior: 'smooth', block: 'start' }) } catch {}
   }
   const [cari, setCari] = useState('')
+  // ── mode gambar / edit petak langsung di peta dashboard ──
+  const [mode, setMode] = useState<'view' | 'draw' | 'edit'>('view')
+  const [baru, setBaru] = useState<{ geo: Geo; ha: number } | null>(null)
+  const [editGeo, setEditGeo] = useState<{ geo: Geo; ha: number } | null>(null)
+  const [fm, setFm] = useState({ penggarap: '', pemilik: '', varietas: '', status: '' })
+  const [busy, setBusy] = useState(false)
+  const [err, setErr] = useState('')
   const [fc, setFc] = useState<Forecast | null>(null)
   const [menu, setMenu] = useState(false)
   const [done, setDone] = useState<Record<number, boolean>>({})
@@ -96,6 +103,22 @@ export default function KawasanDashboard({ kawasan, plots, weather, seasons }: P
       if (i + 1 < plots.length) await new Promise((r) => setTimeout(r, 1500))
     }
     router.refresh()
+  }
+  function mulaiGambar() {
+    setMode('draw'); setBaru(null); setErr(''); setFm({ penggarap: '', pemilik: '', varietas: '', status: '' })
+    try { document.querySelector('.ssd .o-map')?.scrollIntoView({ behavior: 'smooth', block: 'start' }) } catch {}
+  }
+  function batal() { setMode('view'); setBaru(null); setEditGeo(null); setErr('') }
+  async function selesai() { setMode('view'); setBaru(null); setEditGeo(null); setErr(''); await new Promise((r) => setTimeout(r, 700)); router.refresh() }
+  async function simpanBaru() {
+    if (!baru) return
+    if (!fm.penggarap.trim()) { setErr('Nama penggarap wajib diisi'); return }
+    setBusy(true); setErr('')
+    try {
+      const r = await fetch('/api/plots', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ kawasan_id: kawasan.id, geo_data: baru.geo, area_ha: baru.ha, nama_penggarap: fm.penggarap, nama_pemilik: fm.pemilik || fm.penggarap, crop_variety: fm.varietas || null, status_lahan: fm.status || null }) })
+      if (!r.ok) { setErr((await r.json().catch(() => ({}))).error ?? `Gagal (${r.status})`); return }
+      await selesai()
+    } finally { setBusy(false) }
   }
   const today = useMemo(() => { const d = new Date(); return new Date(d.getFullYear(), d.getMonth(), d.getDate()) }, [])
 
@@ -131,6 +154,34 @@ export default function KawasanDashboard({ kawasan, plots, weather, seasons }: P
   }), [plots, seasons, today])
 
   const sel = P.find((p) => p.id === selId) ?? P[0]
+  function mulaiEdit() {
+    if (!sel) return
+    setMode('edit'); setEditGeo(null); setErr('')
+    setFm({ penggarap: sel.name ?? '', pemilik: sel.owner ?? sel.name ?? '', varietas: sel.variety ?? '', status: sel.status ?? '' })
+    setFocus((f) => ({ id: sel.id, n: (f?.n ?? 0) + 1 }))
+    try { document.querySelector('.ssd .o-map')?.scrollIntoView({ behavior: 'smooth', block: 'start' }) } catch {}
+  }
+  async function simpanEdit() {
+    if (!sel) return
+    if (!fm.penggarap.trim()) { setErr('Nama penggarap wajib diisi'); return }
+    setBusy(true); setErr('')
+    try {
+      const body: Record<string, unknown> = { nama_penggarap: fm.penggarap, nama_pemilik: fm.pemilik || fm.penggarap, crop_variety: fm.varietas, status_lahan: fm.status || null }
+      if (editGeo) { body.geo_data = editGeo.geo; body.area_ha = editGeo.ha }
+      const r = await fetch(`/api/plots/${sel.id}`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
+      if (!r.ok) { setErr((await r.json().catch(() => ({}))).error ?? `Gagal (${r.status})`); return }
+      await selesai()
+    } finally { setBusy(false) }
+  }
+  async function hapusPetak() {
+    if (!sel || !window.confirm(`Hapus Petak ${sel.no}${sel.name ? ` (${sel.name})` : ''}? Petak disembunyikan dari peta & tabel; data lama tetap tersimpan di database.`)) return
+    setBusy(true)
+    try {
+      const r = await fetch(`/api/plots/${sel.id}`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ is_deleted: true }) })
+      if (!r.ok) { setErr(`Gagal menghapus (${r.status})`); return }
+      setSelId(null); await selesai()
+    } finally { setBusy(false) }
+  }
   const nbrOf = (p: typeof P[number]) => [...p.idx].reverse().find((x) => x.nbr != null)?.nbr ?? null
   const color = (p: typeof P[number]) => layer === 'air' ? (p.wet == null ? '#9e9e9e' : p.wet ? '#3fb6d3' : '#c9a46a')
     : layer === 'fase' ? (PHASE[p.phase ?? '']?.[1] ?? '#9e9e9e')
@@ -280,7 +331,7 @@ export default function KawasanDashboard({ kawasan, plots, weather, seasons }: P
         <button className="ghost hamb" onClick={() => setMenu(!menu)} aria-label="Menu">☰</button>
         <div className={`row hdr-act ${menu ? 'open' : ''}`}>
           <Link href="/kawasan" className="ghost">← Semua kawasan</Link>
-          <Link href={`/kawasan/${kawasan.id}/kelola`} className="ghost">✏️ Gambar / kelola petak</Link>
+          <button className="ghost" onClick={mulaiGambar}>＋ Gambar petak baru</button>
           <button className="btn" onClick={scanAll} disabled={scan?.running || plots.length === 0}>
             {scan?.running ? `⟳ Scan ${scan.done}/${scan.total}…` : scan ? '✓ Scan selesai' : '⟳ Scan semua petak'}
           </button>
@@ -319,8 +370,26 @@ export default function KawasanDashboard({ kawasan, plots, weather, seasons }: P
             <h3 style={{ margin: 0 }}>Peta petak</h3>
             <div className="tabs">{(['air', 'fase', 'ndvi', 'nbr'] as const).map((l) => <button key={l} className={layer === l ? 'on' : ''} onClick={() => setLayer(l)}>{l === 'air' ? 'Air' : l === 'fase' ? 'Fase' : l === 'ndvi' ? 'Kehijauan' : 'Bekas bakar'}</button>)}</div>
           </div>
-          {P.length === 0 && <div className="note" style={{ fontSize: 13 }}>Kawasan ini belum punya petak. <Link href={`/kawasan/${kawasan.id}/kelola`} style={{ color: 'var(--leaf)', fontWeight: 700 }}>✏️ Gambar petak pertama →</Link></div>}
-          <div className="mapbox"><DashMap plots={mapPlots} onPick={setSelId} boundary={kawasan.boundary ?? null} focus={focus} /></div>
+          {P.length === 0 && <div className="note" style={{ fontSize: 13 }}>Kawasan ini belum punya petak. <button onClick={mulaiGambar} style={{ all: 'unset', cursor: 'pointer', color: 'var(--leaf)', fontWeight: 700 }}>✏️ Gambar petak pertama →</button></div>}
+          {mode === 'view' && P.length > 0 && <div className="edbar"><button className="ghost" onClick={mulaiGambar}>＋ Gambar petak baru</button>{sel && <button className="ghost" onClick={mulaiEdit}>✏️ Edit Petak {sel.no}{sel.name ? ` · ${sel.name}` : ''}</button>}<Link href={`/kawasan/${kawasan.id}/kelola`} className="mut" style={{ marginLeft: 'auto', fontSize: 12, alignSelf: 'center' }}>Kelola lanjutan (KML, sertifikat) →</Link></div>}
+          {mode === 'draw' && !baru && <div className="edbox"><b>Gambar petak baru</b><span>Ketuk / klik tiap sudut petak di peta. Selesai: ketuk lagi titik pertama (atau klik dua kali).</span><button className="ghost" onClick={batal}>Batal</button></div>}
+          {mode === 'edit' && sel && <div className="edbox"><b>Edit batas Petak {sel.no}</b><span>Geser titik sudut kuning. Tambah titik: tarik titik kecil di tengah garis. Hapus titik: klik kanan / tekan lama.{editGeo && <> Luas sekarang <b>{nf(editGeo.ha * 100, 1)} are</b> ({nf(editGeo.ha, 3)} ha).</>}</span></div>}
+          <div className="mapbox"><DashMap plots={mapPlots} onPick={setSelId} boundary={kawasan.boundary ?? null} focus={focus} mode={baru ? 'view' : mode} editId={sel?.id ?? null} onDrawn={(geo, ha) => setBaru({ geo, ha })} onEditChange={(geo, ha) => setEditGeo({ geo, ha })} /></div>
+          {(baru || mode === 'edit') && (
+            <div className="edform">
+              <b>{baru ? `Data petak baru · ${nf(baru.ha * 100, 1)} are (${nf(baru.ha, 3)} ha)` : `Data Petak ${sel?.no}`}</b>
+              <label>Nama penggarap *<input value={fm.penggarap} onChange={(e) => setFm({ ...fm, penggarap: e.target.value })} placeholder="yang menggarap sawah" /></label>
+              <label>Nama pemilik<input value={fm.pemilik} onChange={(e) => setFm({ ...fm, pemilik: e.target.value })} placeholder="kosongkan kalau sama dengan penggarap" /></label>
+              <label>Varietas<input value={fm.varietas} onChange={(e) => setFm({ ...fm, varietas: e.target.value })} placeholder="mis. Mentik Susu" /></label>
+              <label>Status lahan<select value={fm.status} onChange={(e) => setFm({ ...fm, status: e.target.value })}><option value="">– belum diisi –</option><option value="konvensional">Konvensional</option><option value="konversi">Konversi</option><option value="organik">Organik</option><option value="regenerative">Regenerative</option></select></label>
+              {err && <div style={{ color: '#e05545', fontSize: 13 }}>{err}</div>}
+              <div className="row" style={{ gap: 8, flexWrap: 'wrap' }}>
+                <button className="btn" disabled={busy} onClick={baru ? simpanBaru : simpanEdit}>{busy ? 'Menyimpan…' : '💾 Simpan'}</button>
+                <button className="ghost" disabled={busy} onClick={batal}>Batal</button>
+                {!baru && <button className="ghost" disabled={busy} style={{ marginLeft: 'auto', color: '#e05545' }} onClick={hapusPetak}>🗑 Hapus petak</button>}
+              </div>
+            </div>
+          )}
           <div className="row note">{legend.map(([c, l]) => <span key={l}><span className="dot" style={{ background: c }} />{l}</span>)}<span style={{ marginLeft: 'auto' }}>ⓘ Sentuh / arahkan ke petak untuk penjelasan</span></div>
 
         </div>
@@ -392,7 +461,7 @@ export default function KawasanDashboard({ kawasan, plots, weather, seasons }: P
               </div>
               <div className="row" style={{ marginTop: 10, flexWrap: 'nowrap' }}>
                 <button className="ghost" style={{ flex: 1 }} onClick={() => lihatDiPeta(sel.id)}>📍 Lihat di peta</button>
-                <Link className="ghost" style={{ flex: 1, textAlign: 'center', textDecoration: 'none' }} href={`/kawasan/${kawasan.id}/plot/${sel.id}/kelola?edit=1`}>✏️ Edit batas</Link>
+                <button className="ghost" style={{ flex: 1 }} onClick={mulaiEdit}>✏️ Edit petak</button>
                 {(() => { const r = rings(sel.geo); if (!r.length) return null; const la = r.reduce((a, q) => a + q[0], 0) / r.length, lo = r.reduce((a, q) => a + q[1], 0) / r.length
                   return <a className="ghost" style={{ flex: 1, textAlign: 'center', textDecoration: 'none' }} href={`https://www.google.com/maps/search/?api=1&query=${la.toFixed(6)},${lo.toFixed(6)}`} target="_blank" rel="noreferrer">🧭 Arahkan (Google Maps)</a> })()}
               </div>
