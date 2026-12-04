@@ -1,10 +1,10 @@
 'use client'
 
 import { useState } from 'react'
-import { JABATAN, JENIS_LABEL, PROGRAM_PILIHAN, type Jenis, type Munduk, type Prajuru, type ProfilData } from '@/lib/profil'
+import { JABATAN, JENIS_LABEL, JENIS_LAHAN, type Jenis, type JenisLahan, type Munduk, type Prajuru, type ProfilData } from '@/lib/profil'
 
 type Foto = { path: string; url: string; caption: string; sampul: boolean }
-type Teks = Omit<ProfilData, 'prajuru' | 'munduk' | 'pengisi' | 'jenis' | 'program' | 'lokasi' | 'jumlah_anggota' | 'luas_resmi_ha'>
+type Teks = Omit<ProfilData, 'prajuru' | 'munduk' | 'pengisi' | 'jenis' | 'jenis_lahan' | 'lokasi' | 'jumlah_anggota' | 'luas_resmi_ha'>
 
 async function kompres(file: File): Promise<Blob> {
   const bmp = await createImageBitmap(file)
@@ -25,7 +25,7 @@ export default function DaftarForm({ token, awal, namaKawasan }: { token?: strin
   })
   const [anggota, setAnggota] = useState(awal?.jumlah_anggota ? String(awal.jumlah_anggota) : '')
   const [luas, setLuas] = useState(awal?.luas_resmi_ha ? String(awal.luas_resmi_ha) : '')
-  const [program, setProgram] = useState<string[]>(awal?.program ?? ['Save Subak'])
+  const [jenisLahan, setJenisLahan] = useState<JenisLahan | null>(awal?.jenis_lahan ?? null)
   const [prajuru, setPrajuru] = useState<Prajuru[]>(awal?.prajuru?.length ? awal.prajuru : [{ jabatan: '', nama: '', hp: '' }])
   const [munduk, setMunduk] = useState<Munduk[]>(awal?.munduk ?? [])
   const [lokasi, setLokasi] = useState<{ lat: number; lng: number } | null>(null)
@@ -69,7 +69,7 @@ export default function DaftarForm({ token, awal, namaKawasan }: { token?: strin
     if (upl > 0) { setErr('Tunggu foto selesai diunggah'); return }
     setBusy(true)
     try {
-      const data = { ...t, jenis, jumlah_anggota: anggota, luas_resmi_ha: luas, program, prajuru, munduk: subak ? munduk : [], lokasi, pengisi }
+      const data = { ...t, jenis, jumlah_anggota: anggota, luas_resmi_ha: luas, jenis_lahan: jenisLahan, prajuru, munduk: subak ? munduk : [], lokasi, pengisi }
       const r = await fetch('/api/daftar', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ data, foto: foto.map(({ path, caption, sampul }) => ({ path, caption, sampul })), token, website: web }) })
       const j = await r.json().catch(() => ({}))
       if (!r.ok) { setErr(j.error ?? `Gagal (${r.status})`); return }
@@ -111,8 +111,8 @@ export default function DaftarForm({ token, awal, namaKawasan }: { token?: strin
           </div>
           {jenis === 'gapoktan' && <label>Kelompok tani anggota<textarea value={t.gapoktan_anggota} onChange={set('gapoktan_anggota')} placeholder="satu nama per baris" rows={3} /></label>}
           {jenis === 'individu' && <div className="row"><button className="ghost" onClick={ambilLokasi}>📍 Pakai lokasi saya sekarang (berdiri di sawah)</button>{lokasi && <span className="mut">{lokasi.lat}, {lokasi.lng} ✓</span>}</div>}
-          <div className="lbl">Program yang diikuti</div>
-          <div className="pilih kecil">{PROGRAM_PILIHAN.map((p) => <button key={p} className={program.includes(p) ? 'on' : ''} onClick={() => setProgram(program.includes(p) ? program.filter((x) => x !== p) : [...program, p])}>{p}</button>)}</div>
+          <div className="lbl">Jenis lahan</div>
+          <div className="pilih kecil">{(Object.keys(JENIS_LAHAN) as JenisLahan[]).map((j) => <button key={j} className={jenisLahan === j ? 'on' : ''} onClick={() => setJenisLahan(jenisLahan === j ? null : j)}>{JENIS_LAHAN[j]}</button>)}</div>
         </section>
 
         <section><h2>3 · {jenis === 'individu' ? 'Kontak' : 'Pengurus'}</h2>

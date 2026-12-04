@@ -19,7 +19,7 @@ export default async function DaftarPage({ searchParams }: { searchParams: Promi
     const awal: Partial<ProfilData> = {
       jenis: (kw.jenis as ProfilData['jenis']) ?? undefined, nama: kw.name as string,
       jumlah_anggota: (kw.jumlah_anggota as number) ?? null, luas_resmi_ha: (kw.luas_resmi_ha as number) ?? null,
-      program: (kw.program as string[])?.length ? (kw.program as string[]) : undefined,
+      jenis_lahan: (kw.jenis_lahan as ProfilData['jenis_lahan']) ?? null,
       prajuru: p.prajuru.map((x) => ({ jabatan: x.jabatan, nama: x.nama, hp: x.hp ?? '' })),
       munduk: p.munduk.map((m) => ({ kode: m.kode ?? '', nama: m.nama, kelian: m.kelian ?? '', luas_ha: m.luas_ha })),
     }

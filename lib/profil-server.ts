@@ -20,7 +20,7 @@ export async function terapkanPendaftaran(supabase: Admin, d: ProfilData, foto: 
   const kolom: Record<string, unknown> = {
     name: d.nama, jenis: d.jenis,
     jumlah_anggota: d.jumlah_anggota ?? null, luas_resmi_ha: d.luas_resmi_ha ?? null,
-    program: d.program ?? [],
+    jenis_lahan: d.jenis_lahan ?? null,
   }
   for (const k of KOLOM_TEKS) kolom[k] = (d as unknown as Record<string, string>)[k] || null
   const sampul = foto.find((f) => f.sampul) ?? foto[0]

@@ -3,7 +3,7 @@
 import { useState } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
-import { JENIS_LABEL, type FotoInput, type Jenis, type ProfilData } from '@/lib/profil'
+import { JENIS_LABEL, JENIS_LAHAN, type FotoInput, type Jenis, type ProfilData } from '@/lib/profil'
 
 export interface Item {
   id: string; status: 'menunggu' | 'disetujui' | 'ditolak'; kawasan_id: string | null; jenis: Jenis; nama: string
@@ -48,7 +48,7 @@ export default function PendaftaranClient({ items, storageBase }: { items: Item[
               <span>Pengisi</span><b>{it.pengisi_nama ?? '–'}{it.pengisi_hp ? ` · ${it.pengisi_hp}` : ''}{d.pengisi?.peran ? ` (${d.pengisi.peran})` : ''}</b>
               <span>Wilayah</span><b>{[d.desa, d.kecamatan, d.kabupaten].filter(Boolean).join(', ') || '–'}</b>
               <span>Berdiri / anggota / luas</span><b>{d.tahun_berdiri || '–'} · {d.jumlah_anggota ?? '–'} orang · {d.luas_resmi_ha ?? '–'} ha</b>
-              <span>Program</span><b>{d.program?.join(', ') || '–'}</b>
+              <span>Jenis lahan</span><b>{d.jenis_lahan ? JENIS_LAHAN[d.jenis_lahan] : '–'}</b>
               {d.sumber_air && <><span>Sumber air</span><b>{d.sumber_air}</b></>}
               {d.pola_tanam && <><span>Pola tanam</span><b>{d.pola_tanam}</b></>}
               {d.pura && <><span>Pura / odalan</span><b>{d.pura}{d.odalan ? ` · ${d.odalan}` : ''}</b></>}

@@ -100,3 +100,6 @@ end $$;
 -- verifikasi: semua 4 tabel rls=true, policies=1
 select c.relname, c.relrowsecurity rls, (select count(*) from pg_policies p where p.tablename=c.relname) policies
 from pg_class c where c.relname in ('kawasan_prajuru','kawasan_munduk','kawasan_foto','pendaftaran_kawasan');
+
+-- v26 (04 Des 2026): "Program yang diikuti" diganti "Jenis lahan" (pilih satu)
+alter table public.kawasan add column if not exists jenis_lahan text check (jenis_lahan in ('organik','konversi','regenerative','umum'));

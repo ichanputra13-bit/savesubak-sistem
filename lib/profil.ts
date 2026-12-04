@@ -20,7 +20,8 @@ export const JABATAN: Record<Jenis, string[]> = {
   perusahaan: ['Penanggung jawab', 'Kontak lapangan'],
 }
 
-export const PROGRAM_PILIHAN = ['Save Subak', 'Organik bersertifikat', 'Konversi organik', 'Regenerative', 'Astungkara Way']
+export type JenisLahan = 'organik' | 'konversi' | 'regenerative' | 'umum'
+export const JENIS_LAHAN: Record<JenisLahan, string> = { organik: 'Organik', konversi: 'Konversi', regenerative: 'Regenerative', umum: 'Umum (campuran)' }
 
 export interface Prajuru { jabatan: string; nama: string; hp?: string }
 export interface Munduk { kode?: string; nama: string; kelian?: string; hp?: string; luas_ha?: number | null }
@@ -41,7 +42,7 @@ export interface ProfilData {
   cerita?: string
   keunikan?: string
   gapoktan_anggota?: string
-  program?: string[]
+  jenis_lahan?: JenisLahan | null
   lokasi?: { lat: number; lng: number } | null
   prajuru: Prajuru[]
   munduk: Munduk[]
@@ -68,7 +69,7 @@ export function bersihkan(raw: unknown): ProfilData | string {
     jenis, nama,
     jumlah_anggota: n(d.jumlah_anggota) !== null ? Math.round(n(d.jumlah_anggota) as number) : null,
     luas_resmi_ha: n(d.luas_resmi_ha),
-    program: Array.isArray(d.program) ? (d.program as unknown[]).map((x) => s(x, 60)).filter(Boolean).slice(0, 10) : [],
+    jenis_lahan: (['organik', 'konversi', 'regenerative', 'umum'] as string[]).includes(d.jenis_lahan as string) ? (d.jenis_lahan as JenisLahan) : null,
     lokasi: d.lokasi && typeof d.lokasi === 'object' && Number.isFinite((d.lokasi as { lat: number }).lat) ? { lat: Number((d.lokasi as { lat: number }).lat), lng: Number((d.lokasi as { lng: number }).lng) } : null,
     prajuru: (Array.isArray(d.prajuru) ? d.prajuru : []).map((p: Record<string, unknown>) => ({ jabatan: s(p.jabatan, 80), nama: s(p.nama, 120), hp: s(p.hp, 30) })).filter((p) => p.nama && p.jabatan).slice(0, 30),
     munduk: (Array.isArray(d.munduk) ? d.munduk : []).map((m: Record<string, unknown>) => ({ kode: s(m.kode, 6).toUpperCase(), nama: s(m.nama, 120), kelian: s(m.kelian, 120), hp: s(m.hp, 30), luas_ha: n(m.luas_ha) })).filter((m) => m.nama).slice(0, 40),
