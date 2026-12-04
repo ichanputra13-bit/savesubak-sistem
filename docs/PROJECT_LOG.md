@@ -2335,3 +2335,25 @@ Kalau hasilnya cuma `spatial_ref_sys` yang `rowsecurity=false` → aman, insiden
 **Status berikutnya:** cek ringkasan respons cron (durationSec, processed, weatherRows) setelah dijalankan.
 
 ---
+
+
+## [2026-12-04 17:45] — Scan dipisah per hasil, cache dashboard, kartu luas, subdomain, presentasi v9 (Journey Flow)
+
+**Dikerjakan:**
+- Scan manual: hasil per kategori (jelas/berawan+radar/tidak ada foto/dilewati/error), SAR disimpan saat foto berawan, ambang awan 30% untuk petak < 0,2 ha, lewati petak yang discan < 20 jam (`?skipRecent=1`), retry 429/koneksi putus
+- Dashboard: cache `unstable_cache` diberi tag `dashboard-kawasan`; semua API pengubah data memanggil `bustDashboardAfter()` (lib/dashboard-cache.ts); `plots.updated_at` kini diisi saat PATCH
+- Dashboard: kartu "Jumlah petak" & "Luas kawasan" di baris kartu cuaca
+- Peta kerja: jsPDF di public/vendor (cadangan jsDelivr)
+- Domain sistem.savesubak.org didaftarkan di project Vercel (verifikasi TXT `_vercel` + CNAME `sistem` → menunggu ditambahkan di Hostinger)
+- /media/ dan /vendor/ dibuka tanpa password (aset publik)
+- Ilustrasi & video Journey dibuat di Google Flow (line-art, ibu petani sama di tanam & panen), dikompres, disimpan di public/media/journey; presentasi savesubak.netlify.app diperbarui ke v9 (alur.html baru, aset dari Vercel)
+- PRD: bagian "ROADMAP SAVE SUBAK SISTEM" ditambahkan (termasuk kalkulator #s10 untuk savesubak.org)
+
+**Keputusan/catatan penting:**
+- 257 petak Regenerative belum pernah dapat data satelit; penyebab pasti scan-all 13 berhasil belum terbukti (log Vercel Hobby hanya 1 jam) — UI baru akan menampilkan penyebabnya
+- Formulir pendaftaran dibangun di sistem sendiri (bukan Google Form); presentasi tetap di Netlify, web savesubak.org dimodifikasi (bukan dihapus)
+- Kredit Google Flow habis (50 terpakai)
+
+**Status berikutnya:** Bangun formulir /daftar + profil publik subak; tunggu DNS & akses repo savesubak.org dari developer
+
+---

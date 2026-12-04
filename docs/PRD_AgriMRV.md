@@ -230,6 +230,41 @@ _(diisi setelah tahap ini berjalan)_
 
 ---
 
+## ROADMAP SAVE SUBAK SISTEM (ditambahkan 04 Des 2026)
+
+Rebranding agrimrv → **Save Subak Sistem**. Alamat publik direncanakan **sistem.savesubak.org** (subdomain savesubak.org, DNS di Hostinger; domain sudah didaftarkan di Vercel, menunggu 2 record CNAME + TXT ditambahkan developer savesubak.org).
+
+**Sudah selesai (26 Nov – 4 Des 2026):**
+- [x] Dashboard kawasan baru (tema gelap/terang, HP, tooltip, NDVI/NDWI/NBR, kalender air & sasih Bali, kartu jumlah petak & luas)
+- [x] Halaman petak sederhana untuk petani/PPL (+ edit data musim & hasil panen)
+- [x] Scan satelit: hasil dipisah (jelas/berawan/tidak ada foto/dilewati/error), cadangan radar SAR saat berawan, ambang awan 30% untuk petak < 0,2 ha, retry kuota
+- [x] Cron harian: cuaca per kawasan + rotasi 60 petak/hari
+- [x] Cache dashboard otomatis dibuang setelah edit petak/musim/scan
+- [x] Peta kerja cetak (peta-kerja.html) A0–A4 + PDF, jsPDF disimpan lokal
+- [x] Google Sheet pendataan lahan untuk tim lapangan (Gede)
+- [x] Presentasi Save Subak (savesubak.netlify.app) v9: Journey memakai ilustrasi & video Google Flow (aset di /media/journey, publik)
+
+**Berikutnya — Save Subak Sistem:**
+- [ ] Formulir pendaftaran subak/kelompok di sistem (/daftar), bercabang Subak / Kelompok Tani / Gapoktan / Individu; prajuru (pekaseh, panglima, penyarikan, petengen, dll), munduk/tempek, sumber air, foto; masuk sebagai "menunggu persetujuan" → disetujui jadi kawasan; tombol "Lengkapi profil" untuk kawasan lama
+- [ ] Profil publik subak (tab Profil subak | Data lahan): foto sampul, cerita, fakta, galeri, status organik otomatis, prajuru (No. HP hanya untuk login), batas U/S/T/B — mockup sudah disetujui
+- [ ] Peta: tombol on/off Batas subak & Batas munduk, lapisan sumber air & pura; alat gambar batas subak/munduk
+- [ ] "Program / mitra" sebagai tag terpisah dari jenis kawasan (mis. Astungkara Way, Regenerative); kawasan "Regenerative" ditata ulang jadi program
+- [ ] Surat Pernyataan Keikutsertaan (kop Save Subak, 1 halaman + QR ke formulir /daftar): Save Subak membantu mendata & memasarkan, tanpa hak/kewajiban rinci
+- [ ] Tombol "Cetak peta" di dashboard yang mengambil batas & petak dari sistem (peta-kerja terintegrasi)
+- [ ] Koreksi fase pasca-panen (pakai catatan panen ≤45 hari / penurunan NDVI)
+- [ ] Tahap 3 publik: halaman depan peta Bali + subak mitra bisa diklik; buka kunci password khusus halaman publik
+- [ ] Tahap 4: login email + peran (Admin, Pengelola, Anggota)
+- [ ] Aktifkan sistem.savesubak.org setelah DNS ditambahkan
+
+**Berikutnya — savesubak.org (web utama, kode milik developer savesubak.org; menunggu akses repo GitHub):**
+- [ ] Beranda: kalkulator lama diganti kalkulator **#s10 "Your rice, their fields"** dari presentasi (input kg/hari atau /bulan → are sawah, gabah GKP, % lahan mitra, premi petani); angka lahan mitra (111 ha / 7 subak) diambil otomatis dari Save Subak Sistem
+- [ ] Gaya mengikuti presentasi: font Anton (judul/angka), Lora (teks), Poppins (label); latar hitam #0a0a0a, aksen hijau #5db26f; lebih banyak grafis
+- [ ] Pemetaan halaman presentasi → web: Start/The problem/Why us → Beranda; Journey/Traceability → About Us; Our fields → halaman baru "Subak Mitra" (link ke profil publik sistem); Organic → Organic; Inside a grain/Varieties → Our Products (+ halaman per varietas); Your rice → Beranda & Contributors
+- [ ] Menu "Jelajahi Subak Mitra" → sistem.savesubak.org
+- [ ] Dikerjakan di branch terpisah, website lama tidak diubah sampai disetujui developer
+
+---
+
 ## WORKFLOW KERJA: Claude Chat → Claude Code
 
 Karena kamu kerja solo dan pakai kombinasi Claude Chat (untuk mikir/diskusi/nulis prompt) + Claude Code (untuk eksekusi coding beneran), ini pembagian perannya:
