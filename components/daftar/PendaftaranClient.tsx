@@ -7,7 +7,7 @@ import { JENIS_LABEL, JENIS_LAHAN, type FotoInput, type Jenis, type ProfilData }
 
 export interface Item {
   id: string; status: 'menunggu' | 'disetujui' | 'ditolak'; kawasan_id: string | null; jenis: Jenis; nama: string
-  data: ProfilData; foto: FotoInput[]; pengisi_nama: string | null; pengisi_hp: string | null; catatan_admin: string | null
+  data: ProfilData; foto: FotoInput[]; pengisi_nama: string | null; pengisi_hp: string | null; pengisi_email?: string | null; catatan_admin: string | null
   created_at: string; reviewed_at: string | null; kawasan: { name: string } | null
 }
 
@@ -45,7 +45,7 @@ export default function PendaftaranClient({ items, storageBase }: { items: Item[
         {open && (
           <div className="isi">
             <div className="kv">
-              <span>Pengisi</span><b>{it.pengisi_nama ?? '–'}{it.pengisi_hp ? ` · ${it.pengisi_hp}` : ''}{d.pengisi?.peran ? ` (${d.pengisi.peran})` : ''}</b>
+              <span>Pengisi</span><b>{it.pengisi_nama ?? '–'}{it.pengisi_hp ? ` · ${it.pengisi_hp}` : ''}{it.pengisi_email ? ` · ${it.pengisi_email}` : ''}{d.pengisi?.peran ? ` (${d.pengisi.peran})` : ''}</b>
               <span>Wilayah</span><b>{[d.desa, d.kecamatan, d.kabupaten].filter(Boolean).join(', ') || '–'}</b>
               <span>Berdiri / anggota / luas</span><b>{d.tahun_berdiri || '–'} · {d.jumlah_anggota ?? '–'} orang · {d.luas_resmi_ha ?? '–'} ha</b>
               <span>Jenis lahan</span><b>{d.jenis_lahan ? JENIS_LAHAN[d.jenis_lahan] : '–'}</b>

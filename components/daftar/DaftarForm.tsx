@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react'
 import { WIZ_CSS } from '@/components/ui/wizard-css'
-import { JABATAN, JENIS_LABEL, JENIS_LAHAN, KABUPATEN, fotoUrl, type Jenis, type JenisLahan, type Munduk, type Prajuru, type ProfilData } from '@/lib/profil'
+import { JABATAN, JENIS_LABEL, JENIS_LAHAN, KABUPATEN, emailValid, fotoUrl, hpValid, type Jenis, type JenisLahan, type Munduk, type Prajuru, type ProfilData } from '@/lib/profil'
 
 type Foto = { path: string; caption: string; sampul: boolean }
 type Teks = Omit<ProfilData, 'prajuru' | 'munduk' | 'pengisi' | 'jenis' | 'jenis_lahan' | 'lokasi' | 'jumlah_anggota' | 'luas_resmi_ha'>
@@ -32,7 +32,7 @@ export default function DaftarForm({ token, awal, namaKawasan }: { token?: strin
   const [munduk, setMunduk] = useState<Munduk[]>(awal?.munduk ?? [])
   const [lokasi, setLokasi] = useState<{ lat: number; lng: number } | null>(null)
   const [foto, setFoto] = useState<Foto[]>([])
-  const [pengisi, setPengisi] = useState({ nama: '', hp: '', peran: '' })
+  const [pengisi, setPengisi] = useState({ nama: '', hp: '', email: '', peran: '' })
   const [web, setWeb] = useState('') // honeypot
   const [upl, setUpl] = useState(0)
   const [busy, setBusy] = useState(false)
@@ -55,7 +55,7 @@ export default function DaftarForm({ token, awal, namaKawasan }: { token?: strin
   function pulihkan() {
     const d = draft as Record<string, never>; if (!d) return
     setJenis(d.jenis); setT(d.t); setAnggota(d.anggota); setLuas(d.luas); setJenisLahan(d.jenisLahan); setPrajuru(d.prajuru); setMunduk(d.munduk)
-    setLokasi(d.lokasi); setFoto(d.foto ?? []); setPengisi(d.pengisi); setStep(d.step ?? 0); setDraft(null)
+    setLokasi(d.lokasi); setFoto(d.foto ?? []); setPengisi({ nama: '', hp: '', email: '', peran: '', ...((d.pengisi ?? {}) as object) }); setStep(d.step ?? 0); setDraft(null)
   }
 
   const set = (k: keyof Teks) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => setT({ ...t, [k]: e.target.value })
@@ -81,12 +81,19 @@ export default function DaftarForm({ token, awal, namaKawasan }: { token?: strin
     navigator.geolocation.getCurrentPosition((p) => setLokasi({ lat: +p.coords.latitude.toFixed(6), lng: +p.coords.longitude.toFixed(6) }), () => setErr('Lokasi tidak didapat — izinkan akses lokasi di browser'), { enableHighAccuracy: true, timeout: 15000 })
   }
 
+  function cekPengisi() {
+    if (!pengisi.nama.trim()) return 'Isi nama Anda dulu'
+    if (!hpValid(pengisi.hp)) return 'Isi No. HP / WA Anda dengan benar (mis. 0812…)'
+    if (!emailValid(pengisi.email)) return 'Isi email Anda dengan benar'
+    return null
+  }
   async function kirim() {
     setErr('')
     if (!jenis) { setErr('Pilih jenis dulu'); return }
     if (!t.nama.trim()) { setErr('Nama wajib diisi'); return }
     if (!t.kabupaten) { setErr('Kabupaten wajib dipilih'); return }
-    if (!pengisi.nama.trim()) { setErr('Isi nama Anda (pengisi formulir)'); return }
+    const salahPengisi = cekPengisi()
+    if (salahPengisi) { setErr(salahPengisi); return }
     if (upl > 0) { setErr('Tunggu foto selesai diunggah'); return }
     setBusy(true)
     try {
@@ -108,6 +115,16 @@ export default function DaftarForm({ token, awal, namaKawasan }: { token?: strin
 
   // ── bagian-bagian formulir (HP: 1 bagian per layar; laptop: semua sekaligus) ──
   const S: { key: string; judul: string; isi: React.ReactNode }[] = []
+  // Data pengisi WAJIB di langkah pertama (05 Des 2026): nama, No. HP/WA, email — supaya kiriman bisa dihubungi & tidak anonim
+  S.push({ key: 'pengisi', judul: 'Data Anda', isi: <>
+    <p className="mut" style={{ marginTop: 0 }}>Sebelum mendaftarkan subak / kelompok, isi data Anda dulu. Tim Save Subak akan menghubungi lewat nomor ini untuk memastikan pendaftaran.</p>
+    <label>Nama Anda *<input value={pengisi.nama} onChange={(e) => setPengisi({ ...pengisi, nama: e.target.value })} autoComplete="name" /></label>
+    <div className="g2">
+      <label>No. HP / WA *<input inputMode="tel" value={pengisi.hp} onChange={(e) => setPengisi({ ...pengisi, hp: e.target.value })} placeholder="0812…" autoComplete="tel" /></label>
+      <label>Email *<input type="email" inputMode="email" value={pengisi.email} onChange={(e) => setPengisi({ ...pengisi, email: e.target.value })} placeholder="nama@email.com" autoComplete="email" /></label>
+    </div>
+    <label>Sebagai<input value={pengisi.peran} onChange={(e) => setPengisi({ ...pengisi, peran: e.target.value })} placeholder="mis. Pekaseh / ketua / anggota / tim lapangan" /></label>
+  </> })
   S.push({ key: 'jenis', judul: 'Jenis', isi: <>
     <div className="chips">{(Object.keys(JENIS_LABEL) as Jenis[]).map((j) => <button key={j} className={jenis === j ? 'on' : ''} onClick={() => setJenis(j)}>{JENIS_LABEL[j]}</button>)}</div>
   </> })
@@ -201,16 +218,12 @@ export default function DaftarForm({ token, awal, namaKawasan }: { token?: strin
         ))}
       </div>}
     </> })
-    S.push({ key: 'kirim', judul: 'Pengisi & kirim', isi: <>
-      <div className="g3">
-        <label>Nama Anda *<input value={pengisi.nama} onChange={(e) => setPengisi({ ...pengisi, nama: e.target.value })} /></label>
-        <label>No. HP / WA<input inputMode="tel" value={pengisi.hp} onChange={(e) => setPengisi({ ...pengisi, hp: e.target.value })} /></label>
-        <label>Sebagai<input value={pengisi.peran} onChange={(e) => setPengisi({ ...pengisi, peran: e.target.value })} placeholder="mis. Pekaseh / tim lapangan" /></label>
-      </div>
+    S.push({ key: 'kirim', judul: 'Periksa & kirim', isi: <>
       <input className="hp-trap" tabIndex={-1} autoComplete="off" value={web} onChange={(e) => setWeb(e.target.value)} aria-hidden="true" />
       {hp && <>
         <div className="mut" style={{ margin: '4px 0 8px' }}>Ringkasan</div>
         <div className="sum">
+          <span>Pengisi</span><b>{pengisi.nama} · {pengisi.hp}</b>
           <span>Jenis</span><b>{JENIS_LABEL[jenis]}</b>
           <span>Nama</span><b>{t.nama || '–'}</b>
           <span>Wilayah</span><b>{[t.desa, t.kecamatan, t.kabupaten].filter(Boolean).join(', ') || '–'}</b>
@@ -226,6 +239,7 @@ export default function DaftarForm({ token, awal, namaKawasan }: { token?: strin
   const n = S.length, cur = Math.min(step, n - 1)
   const lanjut = () => {
     setErr('')
+    if (S[cur].key === 'pengisi') { const e = cekPengisi(); if (e) return setErr(e) }
     if (S[cur].key === 'jenis' && !jenis) return setErr('Pilih jenis dulu')
     if (S[cur].key === 'id' && !t.nama.trim()) return setErr('Nama wajib diisi')
     if (S[cur].key === 'id' && !t.kabupaten) return setErr('Kabupaten wajib dipilih')

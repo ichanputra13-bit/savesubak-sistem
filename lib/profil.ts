@@ -51,7 +51,7 @@ export interface ProfilData {
   lokasi?: { lat: number; lng: number } | null
   prajuru: Prajuru[]
   munduk: Munduk[]
-  pengisi: { nama: string; hp?: string; peran?: string }
+  pengisi: { nama: string; hp?: string; email?: string; peran?: string }
 }
 
 // Kolom teks di tabel kawasan yang diisi langsung dari ProfilData
@@ -60,6 +60,10 @@ export const KOLOM_TEKS = ['desa', 'kecamatan', 'kabupaten', 'tahun_berdiri', 'p
 
 const s = (v: unknown, max = 4000) => (typeof v === 'string' ? v.trim().slice(0, max) : '')
 const n = (v: unknown) => { const x = typeof v === 'string' ? Number(v.replace(',', '.')) : Number(v); return Number.isFinite(x) && x > 0 ? x : null }
+
+// Validasi kontak pengisi formulir publik (wajib sebelum mendaftarkan subak)
+export const hpValid = (v: string) => /^(\+?62|0)8\d{7,12}$/.test(v.replace(/[\s.-]/g, ''))
+export const emailValid = (v: string) => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v.trim())
 
 // Bersihkan & batasi input dari formulir publik
 export function bersihkan(raw: unknown): ProfilData | string {
@@ -70,6 +74,8 @@ export function bersihkan(raw: unknown): ProfilData | string {
   if (!nama) return 'Nama subak / kelompok wajib diisi'
   const pengisi = (d.pengisi ?? {}) as Record<string, unknown>
   if (!s(pengisi.nama)) return 'Nama pengisi formulir wajib diisi'
+  if (!hpValid(s(pengisi.hp))) return 'No. HP / WA pengisi wajib diisi dengan benar (mis. 0812…)'
+  if (!emailValid(s(pengisi.email))) return 'Email pengisi wajib diisi dengan benar'
   if (!(KABUPATEN as readonly string[]).includes(s(d.kabupaten))) return 'Kabupaten wajib dipilih'
   const out: ProfilData = {
     jenis, nama,
@@ -79,7 +85,7 @@ export function bersihkan(raw: unknown): ProfilData | string {
     lokasi: d.lokasi && typeof d.lokasi === 'object' && Number.isFinite((d.lokasi as { lat: number }).lat) ? { lat: Number((d.lokasi as { lat: number }).lat), lng: Number((d.lokasi as { lng: number }).lng) } : null,
     prajuru: (Array.isArray(d.prajuru) ? d.prajuru : []).map((p: Record<string, unknown>) => ({ jabatan: s(p.jabatan, 80), nama: s(p.nama, 120), hp: s(p.hp, 30) })).filter((p) => p.nama && p.jabatan).slice(0, 30),
     munduk: (Array.isArray(d.munduk) ? d.munduk : []).map((m: Record<string, unknown>) => ({ kode: s(m.kode, 6).toUpperCase(), nama: s(m.nama, 120), kelian: s(m.kelian, 120), hp: s(m.hp, 30), luas_ha: n(m.luas_ha) })).filter((m) => m.nama).slice(0, 40),
-    pengisi: { nama: s(pengisi.nama, 120), hp: s(pengisi.hp, 30), peran: s(pengisi.peran, 80) },
+    pengisi: { nama: s(pengisi.nama, 120), hp: s(pengisi.hp, 30), email: s(pengisi.email, 160).toLowerCase(), peran: s(pengisi.peran, 80) },
   }
   for (const k of KOLOM_TEKS) (out as unknown as Record<string, string>)[k] = s(d[k], k === 'cerita' || k === 'keunikan' ? 8000 : 400)
   return out

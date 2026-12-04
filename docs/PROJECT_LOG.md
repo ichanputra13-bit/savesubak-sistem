@@ -2458,3 +2458,17 @@ Kalau hasilnya cuma `spatial_ref_sys` yang `rowsecurity=false` → aman, insiden
 **Status berikutnya:** uji: tampilkan Sri Galih ke publik → cek terjemahan_en terisi; kalau gagal, cek log Vercel (AI Gateway mungkin perlu diaktifkan sekali di dashboard Vercel).
 
 ---
+
+## [2026-12-05 08:20] — Pengaman formulir publik + terjemahan via kunci Gemini
+
+**Dikerjakan:**
+- AI Gateway ditolak Vercel (403 customer_verification_required: kredit gratis butuh kartu kredit) → Ichan pilih kunci Gemini Healthtix (opsi B)
+- lib/terjemah.ts: utama Google Gemini API langsung (env `GEMINI_API_KEY`, model gemini-2.5-flash), cadangan AI Gateway; profil publik yang belum punya terjemahan otomatis diterjemahkan saat dibuka
+- Formulir /daftar: langkah PERTAMA kini "Data Anda" — nama, No. HP/WA, email WAJIB (divalidasi di HP & server)
+- Migration v32: `pendaftaran_kawasan.pengisi_email`, tabel `batas_kiriman` (RLS aktif + policy server-only, terverifikasi) — maks 3 pendaftaran & 30 foto per jam per perangkat/jaringan (IP di-hash)
+- Pendaftaran ditolak → foto kirimannya otomatis dihapus dari penyimpanan
+- Halaman Pendaftaran menampilkan email pengisi
+
+**Status berikutnya:** Ichan isi `GEMINI_API_KEY` (Sensitive) di Vercel → redeploy → cek terjemahan Sri Galih.
+
+---

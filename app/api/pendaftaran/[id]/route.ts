@@ -30,5 +30,10 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
   }).eq('id', id)
   if (error) return NextResponse.json({ error: error.message }, { status: 500 })
   if (aksi === 'setujui' && kawasanId) terjemahAfter(kawasanId) // versi Inggris untuk profil publik
+  // Ditolak → foto kiriman dihapus dari penyimpanan supaya tidak menumpuk
+  if (aksi === 'tolak') {
+    const paths = ((p.foto ?? []) as FotoInput[]).map((f) => f.path).filter((x) => typeof x === 'string' && x.startsWith('pendaftaran/'))
+    if (paths.length) await supabase.storage.from('kawasan-foto').remove(paths).catch(() => null)
+  }
   return NextResponse.json({ ok: true, kawasan_id: kawasanId })
 }

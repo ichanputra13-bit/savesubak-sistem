@@ -4,6 +4,7 @@ import { createAdminClient } from '@/lib/supabase/admin'
 import { ambilProfilPublik } from '@/lib/profil-publik'
 import ProfilPublikView from '@/components/profil/ProfilPublik'
 import { pilihanTampil } from '@/lib/pilihan-tampil'
+import { terjemahAfter } from '@/lib/dashboard-cache'
 
 // Halaman PUBLIK profil subak/kelompok (tanpa password, lihat proxy.ts).
 // Hanya tampil kalau kawasan.profil_publik = true. Admin bisa pratinjau
@@ -38,6 +39,8 @@ export async function generateMetadata({ params, searchParams }: Props): Promise
 export default async function ProfilPage({ params, searchParams }: Props) {
   const r = await boleh((await params).slug, (await searchParams).pratinjau)
   if (!r) notFound()
+  // Profil publik yang belum punya versi Inggris → buat di belakang layar (sekali, setelah kunci Gemini terpasang)
+  if (r.p.publik && !r.p.en && process.env.GEMINI_API_KEY) terjemahAfter(r.p.id)
   const { lang, tema } = await pilihanTampil()
   return <ProfilPublikView p={r.p} pratinjau={r.pratinjau} lang={lang} tema={tema} />
 }
