@@ -44,6 +44,8 @@ export default async function KawasanListPage() {
         <Link href="/lahan/baru" style={{ border: '1px solid #cfe3d3', background: '#fff', borderRadius: 10, padding: '8px 14px', fontSize: 14, fontWeight: 600, color: '#1f6b35', textDecoration: 'none' }}>
           📝 Data lahan petani
         </Link>
+        <Link href="/surat/keikutsertaan" style={{ border: '1px solid #cfe3d3', background: '#fff', borderRadius: 10, padding: '8px 14px', fontSize: 14, fontWeight: 600, color: '#1f6b35', textDecoration: 'none' }}>🖨 Surat keikutsertaan</Link>
+        <Link href="/profil" target="_blank" style={{ border: '1px solid #cfe3d3', background: '#fff', borderRadius: 10, padding: '8px 14px', fontSize: 14, fontWeight: 600, color: '#1f6b35', textDecoration: 'none' }}>🌐 Profil publik subak</Link>
       </div>
       <KawasanListClient kawasanList={enriched} />
     </>

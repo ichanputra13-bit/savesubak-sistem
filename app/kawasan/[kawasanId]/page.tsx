@@ -48,7 +48,7 @@ export default async function KawasanDashboardPage({ params }: Props) {
   // token tautan 'Lengkapi profil' (tidak di-cache: query kecil terpisah)
   const adm = createAdminClient()
   const [{ data: tk }, { data: lahan }] = await Promise.all([
-    adm.from('kawasan').select('profil_token').eq('id', kawasanId).maybeSingle(),
+    adm.from('kawasan').select('profil_token, profil_publik, kode').eq('id', kawasanId).maybeSingle(),
     adm.from('lahan_petani').select('id, kode, nama_pemilik, nama_penggarap, luas_are, jenis_lahan, varietas, patokan, lat, lng').eq('kawasan_id', kawasanId).is('plot_id', null).order('kode'),
   ])
 
@@ -72,6 +72,7 @@ export default async function KawasanDashboardPage({ params }: Props) {
       weather={raw.weather}
       seasons={raw.seasons}
       profilToken={(tk?.profil_token as string | undefined) ?? null}
+      publik={{ aktif: !!tk?.profil_publik, slug: (tk?.kode as string | null)?.toLowerCase() ?? null }}
       lahan={(lahan ?? []) as DashLahan[]}
     />
   )

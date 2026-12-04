@@ -4,6 +4,7 @@ import { NextResponse, type NextRequest } from 'next/server'
 // Aktif hanya kalau env DEMO_PASSWORD diisi (di Vercel). Di laptop (tanpa env) tidak aktif.
 // /api/cron dikecualikan karena sudah dilindungi CRON_SECRET.
 // /daftar + /api/daftar (formulir pendaftaran subak publik; isinya menunggu persetujuan Admin).
+// /profil (profil subak PUBLIK — hanya kawasan dengan profil_publik = true; 05 Des 2026).
 // /media/ (aset publik presentasi: video & ilustrasi Journey) dan /vendor/ (jsPDF) juga terbuka.
 export function proxy(request: NextRequest) {
   const password = process.env.DEMO_PASSWORD
@@ -33,5 +34,5 @@ export function proxy(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ['/((?!api/cron|api/daftar|daftar|media/|vendor/|_next/static|_next/image|favicon.ico).*)'],
+  matcher: ['/((?!api/cron|api/daftar|daftar|profil|media/|vendor/|_next/static|_next/image|favicon.ico).*)'],
 }

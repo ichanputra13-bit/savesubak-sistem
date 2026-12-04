@@ -25,7 +25,7 @@ export interface DashLahan { id: string; kode: string; nama_pemilik: string; nam
 export interface DashWeather { date: string; rain: number | null; temp: number | null; hum: number | null; et0: number | null; wind: number | null; windDir: number | null }
 export interface DashSeason { plotId: string; year: number | null; num: number | null; variety: string | null; planting: string | null; estHarvest: string | null; harvest: string | null; harvestKg: number | null; status: string | null }
 
-interface Props { kawasan: { id: string; name: string; sub: string; boundary?: [number, number][] | null }; plots: DashPlot[]; weather: DashWeather[]; seasons: DashSeason[]; profilToken?: string | null; lahan?: DashLahan[] }
+interface Props { kawasan: { id: string; name: string; sub: string; boundary?: [number, number][] | null }; plots: DashPlot[]; weather: DashWeather[]; seasons: DashSeason[]; profilToken?: string | null; lahan?: DashLahan[]; publik?: { aktif: boolean; slug: string | null } }
 
 const DAY = 864e5
 const WET = 0.25 // sar_flood_index > 0.25 = tergenang (sama dengan halaman petak)
@@ -55,8 +55,22 @@ function rings(geo: DashPlot['geo']): [number, number][] {
 interface Forecast { temp: number; hum: number; wind: number; windDir: number; days: { d: string; rain: number; tmin: number; tmax: number; code: number }[] }
 const wIcon = (c: number) => (c >= 95 ? '⛈' : c >= 61 ? '🌧' : c >= 51 ? '🌦' : c >= 3 ? '⛅' : c >= 1 ? '🌤' : '☀️')
 
-export default function KawasanDashboard({ kawasan, plots, weather, seasons, profilToken = null, lahan = [] }: Props) {
+export default function KawasanDashboard({ kawasan, plots, weather, seasons, profilToken = null, lahan = [], publik = { aktif: false, slug: null } }: Props) {
   const [salin, setSalin] = useState('')
+  // Profil publik (/profil/<kode>): saklar tampil/sembunyi + pratinjau
+  const [pub, setPub] = useState(publik.aktif)
+  const [pubBusy, setPubBusy] = useState(false)
+  const urlProfil = `/profil/${publik.slug ?? kawasan.id}${!pub && profilToken ? `?pratinjau=${profilToken}` : ''}`
+  async function ubahPublik() {
+    const ke = !pub
+    if (ke && !confirm('Tampilkan profil ini untuk umum? Yang tampil: cerita, foto, pengurus, munduk, dan ringkasan lahan. Nama petani & No. HP tidak ditampilkan.')) return
+    setPubBusy(true)
+    try {
+      const r = await fetch(`/api/kawasan/${kawasan.id}`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ profil_publik: ke }) })
+      const j = await r.json().catch(() => ({}))
+      if (!r.ok) alert(j.error ?? 'Gagal menyimpan'); else setPub(ke)
+    } finally { setPubBusy(false) }
+  }
   function salinLinkProfil() {
     if (!profilToken) return
     const url = `${location.origin}/daftar?t=${profilToken}`
@@ -351,6 +365,9 @@ export default function KawasanDashboard({ kawasan, plots, weather, seasons, pro
           <Link href="/kawasan" className="ghost">← Semua kawasan</Link>
           <button className="ghost" onClick={mulaiGambar}>＋ Gambar petak baru</button>
           <Link href={`/lahan/baru?k=${kawasan.id}`} className="ghost" style={{ textDecoration: 'none' }}>📝 Data lahan petani</Link>
+          <a href={urlProfil} target="_blank" rel="noreferrer" className="ghost" style={{ textDecoration: 'none' }} title={pub ? 'Buka profil publik' : 'Pratinjau profil (belum tampil untuk umum)'}>{pub ? '🌐 Lihat profil publik' : '👁 Pratinjau profil'}</a>
+          <button className="ghost" onClick={ubahPublik} disabled={pubBusy} title="Tampilkan / sembunyikan profil di halaman publik">{pubBusy ? '…' : pub ? '✓ Publik · sembunyikan' : '🌐 Tampilkan ke publik'}</button>
+          <Link href={`/surat/keikutsertaan?k=${kawasan.id}`} className="ghost" style={{ textDecoration: 'none' }} title="Surat pernyataan keikutsertaan (A4, siap cetak, dengan QR formulir)">🖨 Surat keikutsertaan</Link>
           {profilToken && <button className="ghost" onClick={salinLinkProfil} title="Kirim link ini ke pekaseh/ketua lewat WA untuk melengkapi profil">{salin || '📋 Link lengkapi profil'}</button>}
           <button className="btn" onClick={scanAll} disabled={scan?.running || plots.length === 0}>
             {scan?.running ? `⟳ Scan ${scan.done}/${scan.total}…` : scan ? '✓ Scan selesai' : '⟳ Scan semua petak'}
