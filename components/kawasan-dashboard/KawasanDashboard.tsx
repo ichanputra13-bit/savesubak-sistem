@@ -160,7 +160,7 @@ export default function KawasanDashboard({ kawasan, plots, weather, seasons }: P
     const lbl = p.ndvi > 0.7 ? 'sangat hijau' : p.ndvi > 0.55 ? 'hijau' : p.ndvi > 0.4 ? 'sedang' : p.ndvi > 0.2 ? 'rendah' : 'tanah terbuka'
     return `${head}\nKehijauan ${nf(p.ndvi, 2)} · ${lbl}\n${p.ndviDate ? `Citra ${fmt(day0(p.ndviDate))}. ` : ''}NDVI mengukur seberapa rimbun dan sehat daun padi dari satelit: di bawah 0,2 tanah terbuka · 0,2–0,4 baru tanam/kurang sehat · 0,4–0,7 tumbuh baik · di atas 0,7 sangat rimbun.`
   }
-  const mapPlots: MapPlot[] = P.map((p) => ({ id: p.id, label: tip(p), rings: rings(p.geo), color: color(p), selected: p.id === sel?.id, tag: `Petak ${p.no}`, sub: `${nf(p.area * 100, 1)} are` }))
+  const mapPlots: MapPlot[] = P.map((p) => ({ id: p.id, label: tip(p), rings: rings(p.geo), color: color(p), selected: p.id === sel?.id }))
 
   // ── ringkasan ──
   const area = P.reduce((a, p) => a + p.area, 0)
@@ -272,7 +272,7 @@ export default function KawasanDashboard({ kawasan, plots, weather, seasons }: P
       <style>{DASH_CSS}</style>
       <div className="hdr">
         <div style={{ background: '#fff', borderRadius: 12, padding: 3, display: 'flex' }}><Image src="/logo-save-subak.png" alt="Save Subak" width={40} height={40} unoptimized /></div>
-        <div><h1>{kawasan.name}</h1><div className="mut" style={{ fontSize: 12 }}>{kawasan.sub || 'Save Subak Sistem'} · {P.length} petak · {nf(area, 2)} ha</div></div>
+        <div><h1>{kawasan.name}</h1><div className="mut" style={{ fontSize: 12 }}>{kawasan.sub || 'Save Subak Sistem'}</div></div>
         <button className="ghost hamb" onClick={() => setMenu(!menu)} aria-label="Menu">☰</button>
         <div className={`row hdr-act ${menu ? 'open' : ''}`}>
           <Link href="/kawasan" className="ghost">← Semua kawasan</Link>
@@ -295,6 +295,8 @@ export default function KawasanDashboard({ kawasan, plots, weather, seasons }: P
         )}
         <div className="strip full o-strip">
           {[
+            ['Jumlah petak', `${P.length} petak`, `${P.filter((p) => p.ndvi != null).length} sudah ada data satelit`],
+            ['Luas kawasan', `${nf(area, 2)} ha`, `${nf(area * 100, 0)} are`],
             ['Cuaca sekarang', fc ? `${wIcon(fc.days[0]?.code ?? 2)} ${nf(fc.temp, 0)}°C` : last?.temp != null ? `${nf(last.temp, 0)}°C` : '–', fc ? `lembap ${nf(fc.hum, 0)}%` : 'rata-rata harian'],
             ['Hujan kemarin', last?.rain != null ? `${nf(last.rain, 1)} mm` : '–', heavy ? 'lebat — cek pembuangan' : last ? fmt(day0(last.date)) : '', heavy ? 'hot' : ''],
             ['Angin', fc ? <span key="w"><span style={{ display: 'inline-block', transform: `rotate(${fc.windDir + 90}deg)` }}>➤</span> {nf(fc.wind, 1)} m/s</span> : '–', fc ? `dari ${compass(fc.windDir)}` : ''],
