@@ -62,7 +62,7 @@ function Focus({ plots, focus }: { plots: MapPlot[]; focus: { id: string; n: num
   useEffect(() => {
     if (!focus) return
     const p = plots.find((x) => x.id === focus.id)
-    if (p && p.rings.length) map.flyToBounds(L.latLngBounds(p.rings), { padding: [60, 60], maxZoom: 19, duration: 0.8 })
+    if (p && p.rings.length) map.flyToBounds(L.latLngBounds(p.rings), { padding: [60, 60], maxZoom: 18, duration: 0.8 })
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [focus?.n])
   return null
@@ -74,8 +74,8 @@ export default function DashMap({ plots, onPick, boundary = null, focus = null, 
 }) {
   const editing = mode === 'edit' ? plots.find((p) => p.id === editId) ?? null : null
   return (
-    <MapContainer center={[-8.48, 115.21]} zoom={16} style={{ height: '100%', width: '100%', borderRadius: 12 }} scrollWheelZoom>
-      <TileLayer url="https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}" maxZoom={19} attribution="Esri" />
+    <MapContainer center={[-8.48, 115.21]} zoom={16} maxZoom={20} style={{ height: "100%", width: "100%", borderRadius: 12 }} scrollWheelZoom>
+      <TileLayer url="https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}" maxNativeZoom={18} maxZoom={20} attribution="Esri" />
       <Fit plots={plots} boundary={boundary} />
       <Focus plots={plots} focus={focus} />
       {boundary && boundary.length > 2 && <Polygon positions={boundary} pathOptions={{ color: '#ff3b30', weight: 2, dashArray: '6 5', fillOpacity: 0.05 }} interactive={false} />}
