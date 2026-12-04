@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Save Subak — farm to table</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Lora:ital@0;1&family=Poppins:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{--hitam:#0a0a0a;--putih:#f4f4f0;--abu:#9a9a96;--garis:#2a2a28;--aksen:#5db26f}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;background:var(--hitam);overflow:hidden}
+body{display:flex;align-items:center;justify-content:center}
+.stage{position:relative;width:1280px;height:720px;flex:none;background:var(--hitam);color:var(--putih);overflow:hidden;transform-origin:center center}
+
+.logo{position:absolute;left:88px;top:56px;width:116px;height:auto}
+.bahasa{position:absolute;right:88px;top:62px;font-family:'Poppins',sans-serif;font-size:14px;letter-spacing:.06em;color:var(--abu);display:flex;gap:6px;align-items:center}
+.bahasa button{all:unset;cursor:pointer;padding:4px 6px;color:var(--abu)}
+.bahasa button[aria-pressed="true"]{color:var(--putih);border-bottom:2px solid var(--aksen)}
+.bahasa button:focus-visible{outline:2px solid var(--aksen);outline-offset:2px}
+
+.isi{position:absolute;left:88px;top:196px;width:430px}
+.langkah{font-family:'Poppins',sans-serif;font-size:15px;color:var(--abu);margin-bottom:18px}
+h2{font-family:'Anton','Impact',sans-serif;font-weight:400;font-size:68px;line-height:1.05;text-transform:uppercase;color:var(--putih)}
+.rule{width:64px;height:4px;background:var(--aksen);margin:30px 0 26px}
+.teks{font-family:'Lora',Georgia,serif;font-size:22px;line-height:1.55;color:#c4c4be}
+
+.gambar{position:absolute;left:560px;top:96px;width:632px;height:470px}
+.gambar svg{width:100%;height:100%;display:block;overflow:visible}
+.gambar text{font-family:'Poppins',sans-serif;font-size:13px;fill:#9a9a96;text-anchor:middle}
+
+/* garis perjalanan */
+.jalan{position:absolute;left:88px;right:88px;bottom:62px;height:60px}
+.jalan .dasar{position:absolute;left:0;right:0;top:8px;height:2px;background:var(--garis)}
+.jalan .maju{position:absolute;left:0;top:8px;height:2px;width:25%;background:var(--aksen);animation:maju 1400ms ease-out 300ms forwards}
+@keyframes maju{to{width:50%}}
+.titik{position:absolute;top:0;transform:translateX(-50%);text-align:center;font-family:'Poppins',sans-serif;font-size:14px;color:#5c5c58;white-space:nowrap}
+.titik i{display:block;width:18px;height:18px;border-radius:50%;background:var(--hitam);border:2px solid #5c5c58;margin:0 auto 14px}
+.titik.lalu{color:var(--abu)} .titik.lalu i{background:var(--abu);border-color:var(--abu)}
+.titik.kini{color:var(--putih)} .titik.kini i{background:var(--aksen);border-color:var(--aksen)}
+
+@media (prefers-reduced-motion:reduce){.jalan .maju{animation:none;width:50%}}
+
+.sc{opacity:0;transition:opacity .5s ease;pointer-events:none}
+.sc.on{opacity:1}
+.nav{position:absolute;left:88px;top:520px;display:flex;gap:10px}
+.nav button{all:unset;cursor:pointer;width:44px;height:44px;border:1px solid #3a3a37;border-radius:50%;display:grid;place-items:center;color:var(--putih);font-family:'Poppins',sans-serif;font-size:20px}
+.nav button:hover{border-color:var(--aksen)}
+.nav button:focus-visible{outline:2px solid var(--aksen);outline-offset:2px}
+.nav button[disabled]{opacity:.3;cursor:default}
+.tautan{position:absolute;left:88px;top:582px;font-family:'Poppins',sans-serif;font-size:15px;color:var(--aksen);text-decoration:none;border-bottom:2px solid var(--aksen);padding-bottom:2px;opacity:0;transition:opacity .4s;pointer-events:none}
+.tautan.on{opacity:1;pointer-events:auto}
+.jalan{bottom:34px}
+.titik{cursor:pointer}
+.jalan .maju{width:0;animation:none;transition:width .8s ease}
+.walker{position:absolute;top:-36px;left:0;width:22px;height:34px;transform:translateX(-50%);transition:left .8s ease}
+.titik i{transition:background .3s,border-color .3s}
+
+
+.isi{position:absolute;left:88px;top:130px;width:440px;height:auto;z-index:3}
+.logo,.bahasa,.nav,.tautan,.jalan{z-index:3}
+#pg{z-index:0}
+.langkah{margin-bottom:14px}
+h2{font-size:54px;line-height:1.06}
+.rule{margin:22px 0 24px}
+.pt{display:flex;gap:16px;align-items:flex-start;margin-bottom:18px}
+.pt svg{flex:none;width:32px;height:32px;stroke:#5db26f;stroke-width:1.8;fill:none;stroke-linecap:round;stroke-linejoin:round;margin-top:2px}
+.pt span{font:400 19px/1.42 Lora,serif;color:#dcdcd6}
+.nav{top:584px}
+.tautan{top:586px;left:188px}
+.jalan{bottom:6px;height:84px}
+.jalan .dasar,.jalan .maju{display:none}
+.jalan svg.alur{position:absolute;left:0;top:0;width:100%;height:84px;overflow:visible}
+.tl{cursor:pointer}
+
+/* Journey v9: ilustrasi Flow */
+.media{position:absolute;left:486px;top:112px;width:776px;height:434px;z-index:0;mix-blend-mode:lighten;
+ -webkit-mask-image:linear-gradient(90deg,transparent 0,#000 18%,#000 92%,transparent 100%),linear-gradient(180deg,transparent 0,#000 10%,#000 86%,transparent 100%);
+ -webkit-mask-composite:source-in;mask-image:linear-gradient(90deg,transparent 0,#000 18%,#000 92%,transparent 100%),linear-gradient(180deg,transparent 0,#000 10%,#000 86%,transparent 100%);mask-composite:intersect}
+.media .sc{position:absolute;inset:0;opacity:0;transition:opacity .7s ease}
+.media .sc.on{opacity:1}
+.media img,.media video{width:100%;height:100%;object-fit:cover;display:block}
+.media .sc.kb.on img{animation:kb 9s ease-out forwards}
+@keyframes kb{from{transform:scale(1)}to{transform:scale(1.05)}}
+@media (prefers-reduced-motion:reduce){.media .sc.kb.on img{animation:none}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<g id="petani"><path d="M-20 0 L-15 -110 Q-5 -132 15 -110 L20 0 Z" fill="#f4f4f0"/><circle cx="0" cy="-140" r="16" fill="#f4f4f0"/><path d="M-30 -145 L0 -180 L30 -145 Z" fill="#9a9a96"/></g>
+<g id="pembeli"><path d="M-20 0 L-15 -110 Q-5 -132 15 -110 L20 0 Z" fill="#c4c4be"/><circle cx="0" cy="-140" r="16" fill="#c4c4be"/></g>
+</defs></svg>
+<div class="stage" id="stage">
+  <img class="logo" src="img/logo_savesubak.png" alt="Save Subak">
+  <div class="bahasa" role="group" aria-label="Language">
+    <button id="b-en" aria-pressed="true">EN</button><span>/</span><button id="b-id" aria-pressed="false">ID</button>
+  </div>
+  <div class="isi"><div class="langkah" id="t-langkah"></div><h2 id="t-judul"></h2><div class="rule"></div><div id="t-pts"></div></div>
+  <div class="nav"><button id="prev" aria-label="Previous">‹</button><button id="next" aria-label="Next">›</button></div>
+  <a class="tautan" id="tautan" href="penelusuran.html" onclick="if(parent!==window){parent.postMessage({ssGo:3},'*');return false}" data-i="lihat"></a>
+
+  <div id="pg" class="media"><div class="sc" data-n="0"><video id="v0" muted playsinline preload="auto" poster="img/journey/journey-1-tanam.webp" src="vid/journey-1-tanam.mp4"></video></div><div class="sc kb" data-n="1"><img src="img/journey/journey-2-panen.webp" alt=""></div><div class="sc kb" data-n="2"><img src="img/journey/journey-3-giling.webp" alt=""></div><div class="sc kb" data-n="3"><img src="img/journey/journey-4-kirim.webp" alt=""></div><div class="sc kb" data-n="4"><img src="img/journey/journey-5-meja.webp" alt=""></div></div>
+  <div class="jalan" id="jalan"><svg class="alur" viewBox="0 0 1104 84" id="alur"></svg></div>
+</div>
+<script>
+(function(){
+  var T={"en": {"of": "Stop {n} of 5", "names": ["Planting", "Harvest", "Milling", "Delivery", "Table"], "lihat": "See where it grew", "s": [{"t": "From planting,<br>we walk with you.", "p": [["coin", "Bridge funding for planting and tractor costs, without burdening farmers."], ["sack", "Fertilizer stock, available when it is needed."], ["drone", "Drone mechanisation."]]}, {"t": "At harvest,<br>we buy.", "p": [["coin", "We help buy the harvest at a high price."], ["people", "We provide the harvest labour."]]}, {"t": "At the mill,<br>we protect quality.", "p": [["gear", "We work with experienced local mills to get the best quality."]]}, {"t": "On the road,<br>we make it arrive.", "p": [["truck", "Our own delivery fleet, for certainty that it arrives."], ["tag", "Every sack carries a code that points back to its plot."]]}, {"t": "It reaches<br>your table.", "p": [["pin", "Look up the sack code and see which plot it came from."]]}]}, "id": {"of": "Perhentian {n} dari 5", "names": ["Penanaman", "Panen", "Penggilingan", "Pengiriman", "Meja"], "lihat": "Lihat petaknya", "s": [{"t": "Sejak tanam,<br>kami menemani.", "p": [["coin", "Dana talangan biaya tanam dan traktor, tanpa memberatkan petani."], ["sack", "Persediaan pupuk, tersedia saat dibutuhkan."], ["drone", "Mekanisasi dengan drone."]]}, {"t": "Saat panen,<br>kami membeli.", "p": [["coin", "Kami membantu membeli hasil panen dengan harga tinggi."], ["people", "Kami menyediakan tenaga panen."]]}, {"t": "Di penggilingan,<br>kami menjaga mutu.", "p": [["gear", "Bekerja sama dengan penggilingan lokal berpengalaman untuk kualitas terbaik."]]}, {"t": "Di jalan,<br>kami memastikan sampai.", "p": [["truck", "Armada kirim sendiri, untuk kepastian pengiriman."], ["tag", "Setiap karung punya kode yang menunjuk ke petaknya."]]}, {"t": "Sampai di<br>meja Anda.", "p": [["pin", "Cari kode karung dan lihat dari petak mana asalnya."]]}]}},IC={"coin": "<ellipse cx=\"16\" cy=\"9\" rx=\"9\" ry=\"4\"/><path d=\"M7 9v7c0 2.2 4 4 9 4s9-1.8 9-4V9M7 16v7c0 2.2 4 4 9 4s9-1.8 9-4v-7\"/>", "sack": "<path d=\"M12 4h8l-2 5c6 3 8 9 7 15-1 3-5 4-9 4s-8-1-9-4c-1-6 1-12 7-15z\"/><path d=\"M12 4l2 2 2-2 2 2 2-2\"/>", "drone": "<rect x=\"11\" y=\"13\" width=\"10\" height=\"5\" rx=\"2.5\"/><path d=\"M11 14L5 10M21 14l6-4M2 9h7M23 9h7M16 20v3M12 22v3M20 22v3\"/>", "people": "<circle cx=\"11\" cy=\"10\" r=\"4\"/><circle cx=\"22\" cy=\"11\" r=\"3.5\"/><path d=\"M3 27c0-6 3-9 8-9s8 3 8 9M17 27c0-4 2-7 6-7s6 3 6 7\"/>", "gear": "<circle cx=\"16\" cy=\"16\" r=\"5\"/><path d=\"M16 3v5M16 24v5M3 16h5M24 16h5M7 7l3.5 3.5M21.5 21.5L25 25M25 7l-3.5 3.5M10.5 21.5L7 25\"/>", "truck": "<path d=\"M3 8h16v14H3zM19 12h6l4 5v5h-10\"/><circle cx=\"9\" cy=\"23\" r=\"3\"/><circle cx=\"23\" cy=\"23\" r=\"3\"/>", "tag": "<path d=\"M4 4h12l12 12-12 12L4 16z\"/><circle cx=\"10\" cy=\"10\" r=\"2\"/>", "pin": "<path d=\"M16 28s9-8 9-15a9 9 0 10-18 0c0 7 9 15 9 15z\"/><circle cx=\"16\" cy=\"13\" r=\"3\"/>"};
+  var lang='en',idx=0,svg=document.getElementById('pg');
+  try{var s=localStorage.getItem('ss_bahasa');if(s==='id'||s==='en')lang=s;}catch(e){}
+  var h=parseInt(location.hash.slice(1),10);if(h>=1&&h<=5)idx=h-1;
+  var NS='http://www.w3.org/2000/svg',al=document.getElementById('alur');
+  var X=[0,276,552,828,1104],Y=[40,26,40,26,40];
+  al.innerHTML='<path d="M0 40 Q 138 4 276 26 T 552 40 T 828 26 T 1104 40" fill="none" stroke="#2a2a28" stroke-width="2"/><path id="hij" fill="none" stroke="#5db26f" stroke-width="3"/><g id="tl"></g>';
+  function path(n){var d='M0 40';if(n>=1)d+=' Q 138 4 276 26';if(n>=2)d+=' T 552 40';if(n>=3)d+=' T 828 26';if(n>=4)d+=' T 1104 40';return d;}
+  function render(restart){
+    document.documentElement.lang=lang;var L=T[lang],d=L.s[idx];
+    document.getElementById('t-langkah').textContent=L.of.replace('{n}',idx+1);
+    document.getElementById('t-judul').innerHTML=d.t;
+    document.getElementById('t-pts').innerHTML=d.p.map(function(p){return '<div class="pt"><svg viewBox="0 0 32 32">'+IC[p[0]]+'</svg><span>'+p[1]+'</span></div>';}).join('');
+    document.querySelectorAll('.sc').forEach(function(g){g.classList.toggle('on',+g.dataset.n===idx);});
+    var v0=document.getElementById('v0');if(v0){if(idx===0){if(restart||v0.paused){try{v0.currentTime=0;var pr=v0.play();if(pr&&pr.catch)pr.catch(function(){});}catch(e){}}}else{try{v0.pause();}catch(e){}}}
+    document.getElementById('hij').setAttribute('d',idx?path(idx):'M0 40');
+    var tl=document.getElementById('tl');tl.innerHTML='';
+    X.forEach(function(x,i){var g=document.createElementNS(NS,'g');g.setAttribute('class','tl');g.setAttribute('tabindex','0');g.setAttribute('role','button');g.setAttribute('aria-label',L.names[i]);
+      var act=i===idx,past=i<idx;
+      g.innerHTML=(act?'<path d="M'+x+' '+Y[i]+' q-9 -10 0 -24 q9 14 0 24z" fill="#5db26f"/>':'<circle cx="'+x+'" cy="'+Y[i]+'" r="6" fill="'+(past?'#9a9a96':'#0a0a0a')+'" stroke="'+(past?'#9a9a96':'#5c5c58')+'" stroke-width="2"/>')
+        +'<text x="'+x+'" y="'+(Y[i]+36)+'" text-anchor="middle" font-family="Poppins" font-size="14" fill="'+(act?'#f4f4f0':past?'#9a9a96':'#5c5c58')+'">'+L.names[i]+'</text>';
+      g.onclick=function(){go(i)};g.onkeydown=function(e){if(e.key==='Enter')go(i)};tl.appendChild(g);});
+    document.getElementById('prev').disabled=idx===0;document.getElementById('next').disabled=idx===4;
+    var tt=document.getElementById('tautan');tt.textContent=L.lihat;tt.classList.toggle('on',idx===4);
+    document.getElementById('b-en').setAttribute('aria-pressed',lang==='en');document.getElementById('b-id').setAttribute('aria-pressed',lang==='id');
+    
+  }
+  function go(n){n=Math.max(0,Math.min(4,n));if(n===idx)return;idx=n;try{history.replaceState(null,'','#'+(idx+1));}catch(e){}render(true);}
+  function setLang(l){lang=l;try{localStorage.setItem('ss_bahasa',l);}catch(e){}render(false);}
+  document.getElementById('b-en').onclick=function(){setLang('en')};document.getElementById('b-id').onclick=function(){setLang('id')};
+  document.getElementById('prev').onclick=function(){go(idx-1)};document.getElementById('next').onclick=function(){go(idx+1)};
+  addEventListener('keydown',function(e){if(e.key==='ArrowRight'||e.key===' '||e.key==='PageDown'){e.preventDefault();go(idx+1);}if(e.key==='ArrowLeft'||e.key==='PageUp'){e.preventDefault();go(idx-1);}});
+  render(false);
+  if(window.matchMedia&&matchMedia('(prefers-reduced-motion:reduce)').matches){var vv=document.getElementById('v0');if(vv){vv.autoplay=false;try{vv.pause();}catch(e){}}}
+  var st=document.getElementById('stage');function fit(){var k=Math.min(innerWidth/1280,innerHeight/720);st.style.transform='scale('+k+')';}
+  addEventListener('resize',fit);fit();
+})();
+</script>
+<script>
+(function(){
+  if(window.parent===window)return;
+  var st=document.createElement('style');st.textContent='.bahasa,.bhs{display:none!important}';document.head.appendChild(st);
+  addEventListener('message',function(e){var d=e.data;if(!d||!d.ssLang)return;
+    var b=document.getElementById(d.ssLang==='id'?'b-id':'b-en');if(b){b.click();return;}
+    var cur=document.querySelector('.bhs b');if(cur&&cur.textContent.toLowerCase()!==d.ssLang){var x=document.getElementById('x');if(x)x.click();}});
+  addEventListener('keydown',function(e){if(e.key==='PageDown')parent.postMessage({ssNav:1},'*');if(e.key==='PageUp')parent.postMessage({ssNav:-1},'*');});
+  (function(){
+    var s=document.createElement('style');s.textContent='html{touch-action:manipulation}';document.head.appendChild(s);
+    var t=null,side=0;
+    function step(d){document.dispatchEvent(new KeyboardEvent('keydown',{key:d>0?'ArrowRight':'ArrowLeft',bubbles:true}));}
+    function hot(el){for(var n=el;n&&n!==document.documentElement;n=n.parentElement){if(/^(A|BUTTON|INPUT|SELECT|TEXTAREA|LABEL|VIDEO)$/.test(n.tagName))return true;if(getComputedStyle(n).cursor==='pointer')return true;}return false;}
+    addEventListener('click',function(e){
+      if(hot(e.target))return;
+      var d=e.clientX<innerWidth/2?-1:1;
+      if(t&&d===side){clearTimeout(t);t=null;parent.postMessage({ssNav:d},'*');return;}
+      if(t){clearTimeout(t);t=null;step(side);}
+      side=d;t=setTimeout(function(){t=null;step(d);},280);
+    });
+  })();
+})();
+</script>
+</body>
+</html>
