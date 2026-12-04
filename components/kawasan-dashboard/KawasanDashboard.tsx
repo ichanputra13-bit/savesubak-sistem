@@ -160,7 +160,7 @@ export default function KawasanDashboard({ kawasan, plots, weather, seasons }: P
     const lbl = p.ndvi > 0.7 ? 'sangat hijau' : p.ndvi > 0.55 ? 'hijau' : p.ndvi > 0.4 ? 'sedang' : p.ndvi > 0.2 ? 'rendah' : 'tanah terbuka'
     return `${head}\nKehijauan ${nf(p.ndvi, 2)} · ${lbl}\n${p.ndviDate ? `Citra ${fmt(day0(p.ndviDate))}. ` : ''}NDVI mengukur seberapa rimbun dan sehat daun padi dari satelit: di bawah 0,2 tanah terbuka · 0,2–0,4 baru tanam/kurang sehat · 0,4–0,7 tumbuh baik · di atas 0,7 sangat rimbun.`
   }
-  const mapPlots: MapPlot[] = P.map((p) => ({ id: p.id, label: tip(p), rings: rings(p.geo), color: color(p), selected: p.id === sel?.id }))
+  const mapPlots: MapPlot[] = P.map((p) => ({ id: p.id, label: tip(p), rings: rings(p.geo), color: color(p), selected: p.id === sel?.id, tag: `Petak ${p.no}`, sub: `${nf(p.area * 100, 1)} are` }))
 
   // ── ringkasan ──
   const area = P.reduce((a, p) => a + p.area, 0)

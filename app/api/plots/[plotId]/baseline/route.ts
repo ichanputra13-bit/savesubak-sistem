@@ -11,6 +11,7 @@ import {
   estimatePhase,
   fetchSentinelStats as fetchStats,
 } from '@/lib/sentinel-hub/formulas'
+import { bustDashboardAfter } from '@/lib/dashboard-cache'
 
 // Evalscript NDVI/NDWI/NBR + estimatePhase() dikonsolidasi ke
 // lib/sentinel-hub/formulas.ts (Tahap 2 refactor, 28 Juli 2026) — dulu
@@ -20,6 +21,7 @@ export async function POST(
   _req: NextRequest,
   { params }: { params: Promise<{ plotId: string }> }
 ) {
+  bustDashboardAfter()
   const { plotId } = await params
   const supabase = createAdminClient()
   

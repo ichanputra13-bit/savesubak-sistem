@@ -2,11 +2,13 @@ import { NextRequest, NextResponse } from 'next/server'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { fetchWeatherRange } from '@/lib/weather/openmeteo'
 import { plotCentroid } from '@/lib/plot-geo'
+import { bustDashboardAfter } from '@/lib/dashboard-cache'
 
 export async function POST(
   _req: NextRequest,
   { params }: { params: Promise<{ plotId: string }> }
 ) {
+  bustDashboardAfter()
   const { plotId } = await params
   const supabase = createAdminClient()
 

@@ -1,10 +1,12 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createAdminClient } from '@/lib/supabase/admin'
+import { bustDashboardAfter } from '@/lib/dashboard-cache'
 
 export async function DELETE(
   request: NextRequest,
   { params }: { params: Promise<{ kawasanId: string }> | { kawasanId: string } }
 ) {
+  bustDashboardAfter()
   const supabase = createAdminClient()
   
   // Resolve params if it's a Promise (Next.js 15+ route handlers)

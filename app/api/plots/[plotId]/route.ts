@@ -1,10 +1,12 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createAdminClient } from '@/lib/supabase/admin'
+import { bustDashboardAfter } from '@/lib/dashboard-cache'
 
 export async function PATCH(
   req: NextRequest,
   { params }: { params: Promise<{ plotId: string }> }
 ) {
+  bustDashboardAfter()
   const { plotId } = await params
   const body = await req.json()
 
@@ -28,7 +30,7 @@ export async function PATCH(
   const supabase = createAdminClient()
   const { error } = await supabase
     .from('plots')
-    .update(patch)
+    .update({ ...patch, updated_at: new Date().toISOString() })
     .eq('id', plotId)
 
   if (error) return NextResponse.json({ error: error.message }, { status: 500 })

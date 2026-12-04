@@ -65,6 +65,13 @@ export const DASH_CSS = `
 .ssd[data-theme=light] .leaflet-tooltip.sstip,.leaflet-tooltip.sstip.light{background:#fff;color:#17251b;border-color:#dfe6da}
 .sstip-t{font-size:12px;color:#8ea292;display:flex;align-items:center;gap:6px}.sstip-dot{width:10px;height:10px;border-radius:3px;display:inline-block;flex:none}
 .sstip-h{font-size:14px;font-weight:700;margin:4px 0 2px;line-height:1.3}
+.leaflet-marker-icon.pl-wrap{background:none;border:none}
+.pl-card{position:absolute;transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;gap:1px;padding:4px 8px;border-radius:4px 10px 4px 10px;background:rgba(18,28,22,.88);border:1px solid rgba(255,255,255,.18);color:#e8efe6;white-space:nowrap;font-family:inherit;font-size:11px;line-height:1.2;box-shadow:0 2px 8px rgba(0,0,0,.35);cursor:pointer}
+.pl-card b{font-size:12px;font-weight:700;display:flex;align-items:center}
+.pl-card span:not(.pl-dot){font-size:11px;opacity:.85}
+.pl-card .pl-dot{position:absolute;left:-4px;top:-4px;width:9px;height:9px;border-radius:3px;border:1px solid rgba(255,255,255,.6)}
+.pl-card.sel{border-color:#ffeb3b;box-shadow:0 0 0 2px #ffeb3b,0 2px 8px rgba(0,0,0,.35)}
+.ssd[data-theme=light] .pl-card{background:rgba(255,255,255,.94);color:#17251b;border-color:#dfe6da}
 .sstip-b{font-size:12px;line-height:1.45;opacity:.85}
 @media(max-width:1050px){.ssd .charts2{grid-template-columns:1fr}.ssd .wrap{grid-template-columns:1fr}.ssd .sum{grid-template-columns:1fr 1fr}}
 @media(max-width:760px){

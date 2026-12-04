@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createAdminClient } from '@/lib/supabase/admin'
+import { bustDashboardAfter } from '@/lib/dashboard-cache'
 
 export async function GET(request: NextRequest) {
   const kawasan_id = request.nextUrl.searchParams.get('kawasan_id')
@@ -17,6 +18,7 @@ export async function GET(request: NextRequest) {
 }
 
 export async function POST(request: NextRequest) {
+  bustDashboardAfter()
   const body = await request.json()
   const {
     kawasan_id, crop_variety, area_ha, geo_data,

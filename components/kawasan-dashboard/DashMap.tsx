@@ -2,10 +2,26 @@
 
 import 'leaflet/dist/leaflet.css'
 import L from 'leaflet'
-import { MapContainer, Polygon, TileLayer, Tooltip, useMap } from 'react-leaflet'
-import { useEffect } from 'react'
+import { MapContainer, Marker, Polygon, TileLayer, Tooltip, useMap, useMapEvents } from 'react-leaflet'
+import { useEffect, useState } from 'react'
 
-export interface MapPlot { id: string; label: string; rings: [number, number][]; color: string; selected: boolean }
+export interface MapPlot { id: string; label: string; rings: [number, number][]; color: string; selected: boolean; tag?: string; sub?: string }
+
+// Kartu kecil "Petak N · luas" di tengah petak. Tampil saat peta cukup dekat
+// (zoom ≥ 17) supaya tidak menumpuk; petak terpilih selalu tampil.
+const LABEL_ZOOM = 17
+function Labels({ plots, onPick }: { plots: MapPlot[]; onPick: (id: string) => void }) {
+  const map = useMap()
+  const [z, setZ] = useState(map.getZoom())
+  useMapEvents({ zoomend: () => setZ(map.getZoom()) })
+  return (<>
+    {plots.filter((p) => p.tag && p.rings.length > 2 && (z >= LABEL_ZOOM || p.selected)).map((p) => {
+      const c = L.latLngBounds(p.rings).getCenter()
+      const html = `<div class="pl-card${p.selected ? ' sel' : ''}"><span class="pl-dot" style="background:${p.color}"></span><b>${p.tag}</b>${p.sub ? `<span>${p.sub}</span>` : ''}</div>`
+      return <Marker key={'lb' + p.id + p.selected + p.color} position={c} icon={L.divIcon({ className: 'pl-wrap', html, iconSize: [0, 0] })} eventHandlers={{ click: () => onPick(p.id) }} zIndexOffset={p.selected ? 1000 : 0} />
+    })}
+  </>)
+}
 
 function Fit({ plots, boundary }: { plots: MapPlot[]; boundary: [number, number][] | null }) {
   const map = useMap()
@@ -49,6 +65,7 @@ export default function DashMap({ plots, onPick, boundary = null, focus = null }
           </Tooltip>
         </Polygon>
       ))}
+      <Labels plots={plots} onPick={onPick} />
     </MapContainer>
   )
 }

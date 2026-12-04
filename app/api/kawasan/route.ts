@@ -1,7 +1,9 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createAdminClient } from '@/lib/supabase/admin'
+import { bustDashboardAfter } from '@/lib/dashboard-cache'
 
 export async function POST(request: NextRequest) {
+  bustDashboardAfter()
   const body = await request.json()
   const { name, local_term, region } = body
 

@@ -1,5 +1,6 @@
 import { unstable_cache } from 'next/cache'
 import { createAdminClient } from '@/lib/supabase/admin'
+import { DASHBOARD_TAG } from '@/lib/dashboard-cache'
 import { notFound } from 'next/navigation'
 import KawasanDashboard, { type DashPlot, type DashWeather, type DashSeason } from '@/components/kawasan-dashboard/KawasanDashboard'
 
@@ -28,7 +29,7 @@ const loadDashboard = unstable_cache(
     return data as Raw | null
   },
   ['dashboard-kawasan-v1'],
-  { revalidate: 300 }
+  { revalidate: 300, tags: [DASHBOARD_TAG] }
 )
 
 // Batas kawasan (format Nominatim {geom: Polygon|MultiPolygon}) → ring [lat, lng] untuk peta

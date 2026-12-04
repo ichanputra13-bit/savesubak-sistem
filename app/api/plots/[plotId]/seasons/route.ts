@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createAdminClient } from '@/lib/supabase/admin'
+import { bustDashboardAfter } from '@/lib/dashboard-cache'
 
 export async function GET(_req: NextRequest, { params }: { params: Promise<{ plotId: string }> }) {
   const { plotId } = await params
@@ -15,6 +16,7 @@ export async function GET(_req: NextRequest, { params }: { params: Promise<{ plo
 }
 
 export async function POST(req: NextRequest, { params }: { params: Promise<{ plotId: string }> }) {
+  bustDashboardAfter()
   const { plotId } = await params
   const body = await req.json()
   const { season_year, season_number, crop_variety, planting_date, notes } = body

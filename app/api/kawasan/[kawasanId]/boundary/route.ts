@@ -1,10 +1,12 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createAdminClient } from '@/lib/supabase/admin'
+import { bustDashboardAfter } from '@/lib/dashboard-cache'
 
 export async function PATCH(
   request: NextRequest,
   { params }: { params: Promise<{ kawasanId: string }> }
 ) {
+  bustDashboardAfter()
   const { kawasanId } = await params
   const body = await request.json()
   const { boundary_geojson } = body

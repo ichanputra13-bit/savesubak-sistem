@@ -1,10 +1,12 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createAdminClient } from '@/lib/supabase/admin'
+import { bustDashboardAfter } from '@/lib/dashboard-cache'
 
 export async function DELETE(
   _req: NextRequest,
   { params }: { params: Promise<{ plotId: string; seasonId: string }> }
 ) {
+  bustDashboardAfter()
   const { plotId, seasonId } = await params
   const supabase = createAdminClient()
   const { error } = await supabase
@@ -21,6 +23,7 @@ export async function PATCH(
   req: NextRequest,
   { params }: { params: Promise<{ plotId: string; seasonId: string }> }
 ) {
+  bustDashboardAfter()
   const { plotId, seasonId } = await params
   const body = await req.json()
 

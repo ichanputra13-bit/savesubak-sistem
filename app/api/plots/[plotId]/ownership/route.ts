@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createAdminClient } from '@/lib/supabase/admin'
+import { bustDashboardAfter } from '@/lib/dashboard-cache'
 
 interface RouteParams { params: Promise<{ plotId: string }> }
 
@@ -18,6 +19,7 @@ export async function GET(_req: NextRequest, { params }: RouteParams) {
 }
 
 export async function POST(req: NextRequest, { params }: RouteParams) {
+  bustDashboardAfter()
   const { plotId } = await params
   const body = await req.json()
   const { nama_pemilik, nama_penggarap, tanggal_mulai, notes } = body
