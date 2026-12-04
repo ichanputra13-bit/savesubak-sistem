@@ -17,7 +17,8 @@ export interface ProfilPublik {
   polaTanam: string | null; sumberAir: string | null; pura: string | null; odalan: string | null
   batas: { utara: string | null; selatan: string | null; timur: string | null; barat: string | null }
   cerita: string | null; keunikan: string | null; gapoktanAnggota: string | null
-  sampul: string | null; foto: { url: string; caption: string | null }[]
+  sampul: string | null; foto: { id: string; url: string; caption: string | null }[]
+  en: Record<string, string> | null
   prajuru: { jabatan: string; nama: string }[]
   munduk: { nama: string; kelian: string | null; luasHa: number | null; petak: number; haPeta: number }[]
   batasKawasan: [number, number][] | null
@@ -45,7 +46,7 @@ async function muat(slug: string): Promise<ProfilPublik | null> {
     db.from('plots').select('id, munduk_id, is_organic_certified').eq('kawasan_id', k.id).eq('is_deleted', false),
     db.from('kawasan_prajuru').select('jabatan, nama').eq('kawasan_id', k.id).order('urut'),
     db.from('kawasan_munduk').select('id, nama, kelian, luas_ha').eq('kawasan_id', k.id).order('urut'),
-    db.from('kawasan_foto').select('path, caption').eq('kawasan_id', k.id).order('created_at'),
+    db.from('kawasan_foto').select('id, path, caption').eq('kawasan_id', k.id).order('created_at'),
   ])
 
   const mundukNama = new Map<string, string>((munduk ?? []).map((m) => [m.id as string, m.nama as string]))
@@ -74,7 +75,8 @@ async function muat(slug: string): Promise<ProfilPublik | null> {
     batas: { utara: r(k.batas_utara), selatan: r(k.batas_selatan), timur: r(k.batas_timur), barat: r(k.batas_barat) },
     cerita: r(k.cerita), keunikan: r(k.keunikan), gapoktanAnggota: r(k.gapoktan_anggota),
     sampul: fotoUrl(k.foto_sampul as string | null),
-    foto: (foto ?? []).map((f) => ({ url: fotoUrl(f.path as string) as string, caption: (f.caption as string | null) ?? null })),
+    foto: (foto ?? []).map((f) => ({ id: f.id as string, url: fotoUrl(f.path as string) as string, caption: (f.caption as string | null) ?? null })),
+    en: (k.terjemahan_en as Record<string, string> | null) ?? null,
     prajuru: (prajuru ?? []).map((p) => ({ jabatan: p.jabatan as string, nama: p.nama as string })),
     munduk: (munduk ?? []).map((m) => {
       const ps = petak.filter((p) => p.munduk === m.nama)
@@ -90,7 +92,7 @@ async function muat(slug: string): Promise<ProfilPublik | null> {
 }
 
 // Cache 5 menit, ikut dibuang saat data kawasan/petak berubah (tag yang sama dengan dashboard)
-export const ambilProfilPublik = unstable_cache(muat, ['profil-publik-v1'], { revalidate: 300, tags: [DASHBOARD_TAG] })
+export const ambilProfilPublik = unstable_cache(muat, ['profil-publik-v2'], { revalidate: 300, tags: [DASHBOARD_TAG] })
 
 export interface KartuSubak {
   slug: string; nama: string; jenis: string | null; jenisLahan: string | null; jenisLahanKode: string | null

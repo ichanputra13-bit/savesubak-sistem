@@ -12,3 +12,14 @@ export function bustDashboardAfter() {
     try { revalidateTag(DASHBOARD_TAG, { expire: 0 }) } catch {}
   })
 }
+
+// Terjemahkan profil kawasan ke Inggris di belakang layar (setelah respons terkirim), lalu buang cache
+export function terjemahAfter(kawasanId: string) {
+  after(async () => {
+    try {
+      const { terjemahkanKawasan } = await import('@/lib/terjemah')
+      await terjemahkanKawasan(kawasanId)
+      revalidateTag(DASHBOARD_TAG, { expire: 0 })
+    } catch (e) { console.error('[terjemah]', e) }
+  })
+}

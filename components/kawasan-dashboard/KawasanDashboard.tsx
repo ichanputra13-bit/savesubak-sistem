@@ -61,6 +61,13 @@ export default function KawasanDashboard({ kawasan, plots, weather, seasons, pro
   const [pub, setPub] = useState(publik.aktif)
   const [pubBusy, setPubBusy] = useState(false)
   const urlProfil = `/profil/${publik.slug ?? kawasan.id}${!pub && profilToken ? `?pratinjau=${profilToken}` : ''}`
+  const [enMsg, setEnMsg] = useState('')
+  async function terjemahUlang() {
+    setEnMsg('Menerjemahkan…')
+    const r = await fetch(`/api/kawasan/${kawasan.id}/terjemah`, { method: 'POST' }).catch(() => null)
+    setEnMsg(r?.ok ? 'EN ✓ diperbarui' : 'EN gagal — coba lagi')
+    setTimeout(() => setEnMsg(''), 5000)
+  }
   async function ubahPublik() {
     const ke = !pub
     if (ke && !confirm('Tampilkan profil ini untuk umum? Yang tampil: cerita, foto, pengurus, munduk, dan ringkasan lahan. Nama petani & No. HP tidak ditampilkan.')) return
@@ -367,6 +374,7 @@ export default function KawasanDashboard({ kawasan, plots, weather, seasons, pro
           <Link href={`/lahan/baru?k=${kawasan.id}`} className="ghost" style={{ textDecoration: 'none' }}>📝 Data lahan petani</Link>
           <a href={urlProfil} target="_blank" rel="noreferrer" className="ghost" style={{ textDecoration: 'none' }} title={pub ? 'Buka profil publik' : 'Pratinjau profil (belum tampil untuk umum)'}>{pub ? '🌐 Lihat profil publik' : '👁 Pratinjau profil'}</a>
           <button className="ghost" onClick={ubahPublik} disabled={pubBusy} title="Tampilkan / sembunyikan profil di halaman publik">{pubBusy ? '…' : pub ? '✓ Publik · sembunyikan' : '🌐 Tampilkan ke publik'}</button>
+          {pub && <button className="ghost" onClick={terjemahUlang} title="Buat ulang versi Bahasa Inggris dari cerita & isian profil">{enMsg || '🇬🇧 Terjemahkan ulang'}</button>}
           <Link href={`/surat/keikutsertaan?k=${kawasan.id}`} className="ghost" style={{ textDecoration: 'none' }} title="Surat pernyataan keikutsertaan (A4, siap cetak, dengan QR formulir)">🖨 Surat keikutsertaan</Link>
           {profilToken && <button className="ghost" onClick={salinLinkProfil} title="Kirim link ini ke pekaseh/ketua lewat WA untuk melengkapi profil">{salin || '📋 Link lengkapi profil'}</button>}
           <button className="btn" onClick={scanAll} disabled={scan?.running || plots.length === 0}>

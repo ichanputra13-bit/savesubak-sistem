@@ -2441,3 +2441,20 @@ Kalau hasilnya cuma `spatial_ref_sys` yang `rowsecurity=false` → aman, insiden
 **Status berikutnya:** Ichan setujui pendaftaran Sri Galih (sudah) → tampilkan ke publik → cek /profil; tombol ✏️ Isi profil (menunggu jawaban); tautan menu di savesubak.org.
 
 ---
+
+## [2026-12-05 07:55] — Halaman publik 2 bahasa (ID | EN) + mode gelap/terang
+
+**Dikerjakan:**
+- Tombol ID | EN dan ☀︎/☾ di menu halaman publik (/profil, /profil/k/<kab>, /profil/<kode>); pilihan disimpan di cookie (ss-bahasa, ss-tema); tema awal mengikuti pengaturan HP
+- Semua teks tetap halaman diterjemahkan (lib/i18n-profil.ts), termasuk jenis, jenis lahan, jabatan pengurus, fase tanam, nama kabupaten ("Badung Regency")
+- Migration v31: kolom `kawasan.terjemahan_en` (jsonb)
+- lib/terjemah.ts: terjemahan otomatis isian profil (cerita, keunikan, air/pura/odalan, batas, caption foto) lewat **Vercel AI Gateway** model google/gemini-3-flash — tanpa kunci API (token OIDC proyek Vercel); dipanggil di belakang layar saat pendaftaran disetujui dan saat profil pertama kali ditampilkan; tombol "🇬🇧 Terjemahkan ulang" di dashboard; API POST /api/kawasan/[id]/terjemah
+- Kalau terjemahan belum ada/gagal, versi EN menampilkan teks asli (tidak error)
+
+**Keputusan/catatan penting:**
+- Ichan memilih AI Gateway (opsi A) daripada memindahkan kunci Gemini Healthtix — Claude tidak menyalin kunci API
+- Biaya per profil sangat kecil; kredit gratis bulanan AI Gateway diperkirakan cukup (belum dicek di akun)
+
+**Status berikutnya:** uji: tampilkan Sri Galih ke publik → cek terjemahan_en terisi; kalau gagal, cek log Vercel (AI Gateway mungkin perlu diaktifkan sekali di dashboard Vercel).
+
+---

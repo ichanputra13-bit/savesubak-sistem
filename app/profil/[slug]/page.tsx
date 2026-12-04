@@ -3,6 +3,7 @@ import { notFound } from 'next/navigation'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { ambilProfilPublik } from '@/lib/profil-publik'
 import ProfilPublikView from '@/components/profil/ProfilPublik'
+import { pilihanTampil } from '@/lib/pilihan-tampil'
 
 // Halaman PUBLIK profil subak/kelompok (tanpa password, lihat proxy.ts).
 // Hanya tampil kalau kawasan.profil_publik = true. Admin bisa pratinjau
@@ -37,5 +38,6 @@ export async function generateMetadata({ params, searchParams }: Props): Promise
 export default async function ProfilPage({ params, searchParams }: Props) {
   const r = await boleh((await params).slug, (await searchParams).pratinjau)
   if (!r) notFound()
-  return <ProfilPublikView p={r.p} pratinjau={r.pratinjau} />
+  const { lang, tema } = await pilihanTampil()
+  return <ProfilPublikView p={r.p} pratinjau={r.pratinjau} lang={lang} tema={tema} />
 }

@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createAdminClient } from '@/lib/supabase/admin'
-import { bustDashboardAfter } from '@/lib/dashboard-cache'
+import { bustDashboardAfter, terjemahAfter } from '@/lib/dashboard-cache'
 import { terapkanPendaftaran } from '@/lib/profil-server'
 import type { FotoInput, ProfilData } from '@/lib/profil'
 
@@ -29,5 +29,6 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
     catatan_admin: typeof catatan === 'string' ? catatan.slice(0, 500) : null, reviewed_at: new Date().toISOString(),
   }).eq('id', id)
   if (error) return NextResponse.json({ error: error.message }, { status: 500 })
+  if (aksi === 'setujui' && kawasanId) terjemahAfter(kawasanId) // versi Inggris untuk profil publik
   return NextResponse.json({ ok: true, kawasan_id: kawasanId })
 }
