@@ -5,11 +5,19 @@ import '@geoman-io/leaflet-geoman-free/dist/leaflet-geoman.css'
 import L from 'leaflet'
 import '@geoman-io/leaflet-geoman-free'
 import area from '@turf/area'
-import { MapContainer, Polygon, TileLayer, Tooltip, useMap } from 'react-leaflet'
+import { CircleMarker, MapContainer, Polygon, TileLayer, Tooltip, useMap } from 'react-leaflet'
 import { useEffect, useRef } from 'react'
 
 export type Geo = { type: 'Polygon'; coordinates: number[][][] }
 const toHa = (f: GeoJSON.Feature) => Math.round((area(f) / 10000) * 1000) / 1000
+
+// Terbang ke titik lokasi lahan (data lapangan) sebelum menggambar batas
+function FlyPoint({ to }: { to: { lat: number; lng: number; n: number } | null }) {
+  const map = useMap()
+  useEffect(() => { if (to) map.flyTo([to.lat, to.lng], 18, { duration: 0.8 }) // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [to?.n])
+  return null
+}
 
 // Mode gambar petak baru (Geoman). Selesai = klik titik pertama / dobel klik.
 function DrawTool({ onDrawn }: { onDrawn: (g: Geo, ha: number) => void }) {
@@ -68,9 +76,10 @@ function Focus({ plots, focus }: { plots: MapPlot[]; focus: { id: string; n: num
   return null
 }
 
-export default function DashMap({ plots, onPick, boundary = null, focus = null, mode = 'view', editId = null, onDrawn, onEditChange }: {
+export default function DashMap({ plots, onPick, boundary = null, focus = null, mode = 'view', editId = null, onDrawn, onEditChange, flyTo = null, titik = [] }: {
   plots: MapPlot[]; onPick: (id: string) => void; boundary?: [number, number][] | null; focus?: { id: string; n: number } | null
   mode?: 'view' | 'draw' | 'edit'; editId?: string | null; onDrawn?: (g: Geo, ha: number) => void; onEditChange?: (g: Geo, ha: number) => void
+  flyTo?: { lat: number; lng: number; n: number } | null; titik?: { lat: number; lng: number; label: string; aktif?: boolean }[]
 }) {
   const editing = mode === 'edit' ? plots.find((p) => p.id === editId) ?? null : null
   return (
@@ -79,6 +88,8 @@ export default function DashMap({ plots, onPick, boundary = null, focus = null, 
       <Fit plots={plots} boundary={boundary} />
       <Focus plots={plots} focus={focus} />
       {boundary && boundary.length > 2 && <Polygon positions={boundary} pathOptions={{ color: '#ff3b30', weight: 2, dashArray: '6 5', fillOpacity: 0.05 }} interactive={false} />}
+      <FlyPoint to={flyTo} />
+      {titik.map((t, i) => <CircleMarker key={i} center={[t.lat, t.lng]} radius={t.aktif ? 9 : 6} interactive={mode === 'view'} pathOptions={{ color: t.aktif ? '#ffeb3b' : '#fff', weight: 2, fillColor: '#ffeb3b', fillOpacity: t.aktif ? 0.9 : 0.5 }}><Tooltip direction="top">{t.label}</Tooltip></CircleMarker>)}
       {mode === 'draw' && onDrawn && <DrawTool onDrawn={onDrawn} />}
       {editing && onEditChange && <EditTool key={editing.id} rings={editing.rings} onChange={onEditChange} />}
       {plots.filter((p) => !(editing && p.id === editing.id)).map((p) => (

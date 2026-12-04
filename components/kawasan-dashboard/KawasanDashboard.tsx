@@ -13,6 +13,7 @@ const DashMap = dynamic(() => import('./DashMap'), { ssr: false, loading: () => 
 
 export interface DashPlot {
   id: string; no: number; variety: string | null; area: number
+  kode: string | null
   name: string | null; owner: string | null; status: string | null // nama penggarap & pemilik (kalau beda) — INTERNAL, jangan tampil di halaman publik
   geo: { type: string; coordinates: number[][][] | number[][][][] } | null
   ndvi: number | null; ndviDate: string | null; lastImage: string | null; phase: string | null
@@ -20,10 +21,11 @@ export interface DashPlot {
   phases: { d: string; p: string }[]
   idx: { d: string; ndvi: number; ndwi: number | null; nbr: number | null }[]
 }
+export interface DashLahan { id: string; kode: string; nama_pemilik: string; nama_penggarap: string | null; luas_are: number | null; jenis_lahan: string | null; varietas: string | null; patokan: string | null; lat: number | null; lng: number | null }
 export interface DashWeather { date: string; rain: number | null; temp: number | null; hum: number | null; et0: number | null; wind: number | null; windDir: number | null }
 export interface DashSeason { plotId: string; year: number | null; num: number | null; variety: string | null; planting: string | null; estHarvest: string | null; harvest: string | null; harvestKg: number | null; status: string | null }
 
-interface Props { kawasan: { id: string; name: string; sub: string; boundary?: [number, number][] | null }; plots: DashPlot[]; weather: DashWeather[]; seasons: DashSeason[]; profilToken?: string | null }
+interface Props { kawasan: { id: string; name: string; sub: string; boundary?: [number, number][] | null }; plots: DashPlot[]; weather: DashWeather[]; seasons: DashSeason[]; profilToken?: string | null; lahan?: DashLahan[] }
 
 const DAY = 864e5
 const WET = 0.25 // sar_flood_index > 0.25 = tergenang (sama dengan halaman petak)
@@ -53,7 +55,7 @@ function rings(geo: DashPlot['geo']): [number, number][] {
 interface Forecast { temp: number; hum: number; wind: number; windDir: number; days: { d: string; rain: number; tmin: number; tmax: number; code: number }[] }
 const wIcon = (c: number) => (c >= 95 ? '⛈' : c >= 61 ? '🌧' : c >= 51 ? '🌦' : c >= 3 ? '⛅' : c >= 1 ? '🌤' : '☀️')
 
-export default function KawasanDashboard({ kawasan, plots, weather, seasons, profilToken = null }: Props) {
+export default function KawasanDashboard({ kawasan, plots, weather, seasons, profilToken = null, lahan = [] }: Props) {
   const [salin, setSalin] = useState('')
   function salinLinkProfil() {
     if (!profilToken) return
@@ -77,6 +79,8 @@ export default function KawasanDashboard({ kawasan, plots, weather, seasons, pro
   const [editGeo, setEditGeo] = useState<{ geo: Geo; ha: number } | null>(null)
   const [fm, setFm] = useState({ penggarap: '', pemilik: '', varietas: '', status: '' })
   const [busy, setBusy] = useState(false)
+  const [dariLahan, setDariLahan] = useState<DashLahan | null>(null)
+  const [fly, setFly] = useState<{ lat: number; lng: number; n: number } | null>(null)
   const [err, setErr] = useState('')
   const [fc, setFc] = useState<Forecast | null>(null)
   const [menu, setMenu] = useState(false)
@@ -111,18 +115,25 @@ export default function KawasanDashboard({ kawasan, plots, weather, seasons, pro
     }
     router.refresh()
   }
+  function gambarLahan(l: DashLahan) {
+    setMode('draw'); setBaru(null); setErr(''); setDariLahan(l)
+    setFm({ penggarap: l.nama_penggarap ?? l.nama_pemilik, pemilik: l.nama_pemilik, varietas: l.varietas ?? '', status: l.jenis_lahan && l.jenis_lahan !== 'umum' ? l.jenis_lahan : '' })
+    if (l.lat != null && l.lng != null) setFly((f) => ({ lat: l.lat as number, lng: l.lng as number, n: (f?.n ?? 0) + 1 }))
+    try { document.querySelector('.ssd .o-map')?.scrollIntoView({ behavior: 'smooth', block: 'start' }) } catch {}
+  }
   function mulaiGambar() {
+    setDariLahan(null)
     setMode('draw'); setBaru(null); setErr(''); setFm({ penggarap: '', pemilik: '', varietas: '', status: '' })
     try { document.querySelector('.ssd .o-map')?.scrollIntoView({ behavior: 'smooth', block: 'start' }) } catch {}
   }
-  function batal() { setMode('view'); setBaru(null); setEditGeo(null); setErr('') }
-  async function selesai() { setMode('view'); setBaru(null); setEditGeo(null); setErr(''); await new Promise((r) => setTimeout(r, 700)); router.refresh() }
+  function batal() { setMode('view'); setBaru(null); setEditGeo(null); setErr(''); setDariLahan(null) }
+  async function selesai() { setMode('view'); setBaru(null); setEditGeo(null); setErr(''); setDariLahan(null); await new Promise((r) => setTimeout(r, 700)); router.refresh() }
   async function simpanBaru() {
     if (!baru) return
     if (!fm.penggarap.trim()) { setErr('Nama penggarap wajib diisi'); return }
     setBusy(true); setErr('')
     try {
-      const r = await fetch('/api/plots', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ kawasan_id: kawasan.id, geo_data: baru.geo, area_ha: baru.ha, nama_penggarap: fm.penggarap, nama_pemilik: fm.pemilik || fm.penggarap, crop_variety: fm.varietas || null, status_lahan: fm.status || null }) })
+      const r = await fetch('/api/plots', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ kawasan_id: kawasan.id, geo_data: baru.geo, area_ha: baru.ha, nama_penggarap: fm.penggarap, nama_pemilik: fm.pemilik || fm.penggarap, crop_variety: fm.varietas || null, status_lahan: fm.status || null, lahan_id: dariLahan?.id }) })
       if (!r.ok) { setErr((await r.json().catch(() => ({}))).error ?? `Gagal (${r.status})`); return }
       await selesai()
     } finally { setBusy(false) }
@@ -200,7 +211,7 @@ export default function KawasanDashboard({ kawasan, plots, weather, seasons, pro
     : [['#2e7d32', 'Sangat hijau'], ['#66bb6a', 'Hijau'], ['#cddc39', 'Sedang'], ['#f0a43a', 'Rendah'], ['#9e9e9e', 'Tak ada citra cerah']]
   // Penjelasan untuk tooltip petak (sesuai mode peta)
   const tip = (p: typeof P[number]): string => {
-    const head = `Petak ${p.no}${p.name ? ` · ${p.name}` : ''} · ${nf(p.area, 2)} ha${p.variety ? ` · Padi ${p.variety}` : ''}`
+    const head = `${p.kode ?? `Petak ${p.no}`}${p.name ? ` · ${p.name}` : ''} · ${nf(p.area, 2)} ha${p.variety ? ` · Padi ${p.variety}` : ''}`
     if (layer === 'fase') {
       const d = PHASE_INFO[p.phase ?? '']
       if (!d) return `${head}\nFase belum terbaca\nBelum ada citra satelit cerah untuk petak ini (tertutup awan).`
@@ -221,7 +232,7 @@ export default function KawasanDashboard({ kawasan, plots, weather, seasons, pro
     return `${head}\nKehijauan ${nf(p.ndvi, 2)} · ${lbl}\n${p.ndviDate ? `Citra ${fmt(day0(p.ndviDate))}. ` : ''}NDVI mengukur seberapa rimbun dan sehat daun padi dari satelit: di bawah 0,2 tanah terbuka · 0,2–0,4 baru tanam/kurang sehat · 0,4–0,7 tumbuh baik · di atas 0,7 sangat rimbun.`
   }
   const q = cari.trim().toLowerCase()
-  const PF = q ? P.filter((p) => `petak ${p.no} ${p.name ?? ''} ${p.owner ?? ''} ${p.variety ?? ''}`.toLowerCase().includes(q)) : P
+  const PF = q ? P.filter((p) => `petak ${p.no} ${p.kode ?? ''} ${p.name ?? ''} ${p.owner ?? ''} ${p.variety ?? ''}`.toLowerCase().includes(q)) : P
   const mapPlots: MapPlot[] = P.map((p) => ({ id: p.id, label: tip(p), rings: rings(p.geo), color: color(p), selected: p.id === sel?.id }))
 
   // ── ringkasan ──
@@ -339,6 +350,7 @@ export default function KawasanDashboard({ kawasan, plots, weather, seasons, pro
         <div className={`row hdr-act ${menu ? 'open' : ''}`}>
           <Link href="/kawasan" className="ghost">← Semua kawasan</Link>
           <button className="ghost" onClick={mulaiGambar}>＋ Gambar petak baru</button>
+          <Link href={`/lahan/baru?k=${kawasan.id}`} className="ghost" style={{ textDecoration: 'none' }}>📝 Data lahan petani</Link>
           {profilToken && <button className="ghost" onClick={salinLinkProfil} title="Kirim link ini ke pekaseh/ketua lewat WA untuk melengkapi profil">{salin || '📋 Link lengkapi profil'}</button>}
           <button className="btn" onClick={scanAll} disabled={scan?.running || plots.length === 0}>
             {scan?.running ? `⟳ Scan ${scan.done}/${scan.total}…` : scan ? '✓ Scan selesai' : '⟳ Scan semua petak'}
@@ -380,12 +392,12 @@ export default function KawasanDashboard({ kawasan, plots, weather, seasons, pro
           </div>
           {P.length === 0 && <div className="note" style={{ fontSize: 13 }}>Kawasan ini belum punya petak. <button onClick={mulaiGambar} style={{ all: 'unset', cursor: 'pointer', color: 'var(--leaf)', fontWeight: 700 }}>✏️ Gambar petak pertama →</button></div>}
           {mode === 'view' && P.length > 0 && <div className="edbar"><button className="ghost" onClick={mulaiGambar}>＋ Gambar petak baru</button>{sel && <button className="ghost" onClick={mulaiEdit}>✏️ Edit Petak {sel.no}{sel.name ? ` · ${sel.name}` : ''}</button>}<Link href={`/kawasan/${kawasan.id}/kelola`} className="mut" style={{ marginLeft: 'auto', fontSize: 12, alignSelf: 'center' }}>Kelola lanjutan (KML, sertifikat) →</Link></div>}
-          {mode === 'draw' && !baru && <div className="edbox"><b>Gambar petak baru</b><span>Ketuk / klik tiap sudut petak di peta. Selesai: ketuk lagi titik pertama (atau klik dua kali).</span><button className="ghost" onClick={batal}>Batal</button></div>}
+          {mode === 'draw' && !baru && <div className="edbox"><b>{dariLahan ? `Gambar batas ${dariLahan.kode} · ${dariLahan.nama_pemilik}` : 'Gambar petak baru'}</b><span>Ketuk / klik tiap sudut petak di peta. Selesai: ketuk lagi titik pertama (atau klik dua kali).</span><button className="ghost" onClick={batal}>Batal</button></div>}
           {mode === 'edit' && sel && <div className="edbox"><b>Edit batas Petak {sel.no}</b><span>Geser titik sudut kuning. Tambah titik: tarik titik kecil di tengah garis. Hapus titik: klik kanan / tekan lama.{editGeo && <> Luas sekarang <b>{nf(editGeo.ha * 100, 1)} are</b> ({nf(editGeo.ha, 3)} ha).</>}</span></div>}
-          <div className="mapbox"><DashMap plots={mapPlots} onPick={setSelId} boundary={kawasan.boundary ?? null} focus={focus} mode={baru ? 'view' : mode} editId={sel?.id ?? null} onDrawn={(geo, ha) => setBaru({ geo, ha })} onEditChange={(geo, ha) => setEditGeo({ geo, ha })} /></div>
+          <div className="mapbox"><DashMap plots={mapPlots} onPick={setSelId} boundary={kawasan.boundary ?? null} focus={focus} mode={baru ? 'view' : mode} editId={sel?.id ?? null} onDrawn={(geo, ha) => setBaru({ geo, ha })} onEditChange={(geo, ha) => setEditGeo({ geo, ha })} flyTo={fly} titik={lahan.filter((l) => l.lat != null && l.lng != null).map((l) => ({ lat: l.lat as number, lng: l.lng as number, label: `${l.kode} · ${l.nama_pemilik} (belum digambar)`, aktif: dariLahan?.id === l.id }))} /></div>
           {(baru || mode === 'edit') && (
             <div className="edform">
-              <b>{baru ? `Data petak baru · ${nf(baru.ha * 100, 1)} are (${nf(baru.ha, 3)} ha)` : `Data Petak ${sel?.no}`}</b>
+              <b>{baru ? `${dariLahan ? dariLahan.kode : 'Data petak baru'} · ${nf(baru.ha * 100, 1)} are (${nf(baru.ha, 3)} ha)${dariLahan?.luas_are ? ` — catatan lapangan ${dariLahan.luas_are} are` : ''}` : `Data Petak ${sel?.no}`}</b>
               <label>Nama penggarap *<input value={fm.penggarap} onChange={(e) => setFm({ ...fm, penggarap: e.target.value })} placeholder="yang menggarap sawah" /></label>
               <label>Nama pemilik<input value={fm.pemilik} onChange={(e) => setFm({ ...fm, pemilik: e.target.value })} placeholder="kosongkan kalau sama dengan penggarap" /></label>
               <label>Varietas<input value={fm.varietas} onChange={(e) => setFm({ ...fm, varietas: e.target.value })} placeholder="mis. Mentik Susu" /></label>
@@ -401,6 +413,21 @@ export default function KawasanDashboard({ kawasan, plots, weather, seasons, pro
           <div className="row note">{legend.map(([c, l]) => <span key={l}><span className="dot" style={{ background: c }} />{l}</span>)}<span style={{ marginLeft: 'auto' }}>ⓘ Sentuh / arahkan ke petak untuk penjelasan</span></div>
 
         </div>
+        {lahan.length > 0 && (
+          <div className="card o-data">
+            <h3>Lahan belum digambar ({lahan.length})</h3>
+            <p className="mut" style={{ fontSize: 13, margin: '0 0 8px' }}>Dicatat tim lapangan. Tekan ✏️ untuk menggambar batasnya — peta terbang ke titik lokasi (titik kuning).</p>
+            <div className="scroll10">
+              {lahan.map((l) => (
+                <div key={l.id} className="lrow">
+                  <div><b>{l.kode}</b> · {l.nama_pemilik}{l.nama_penggarap && l.nama_penggarap !== l.nama_pemilik ? <span className="mut"> (garap: {l.nama_penggarap})</span> : null}
+                    <div className="mut" style={{ fontSize: 12 }}>{[l.luas_are ? `${l.luas_are} are` : null, l.varietas, l.patokan, l.lat == null ? 'tanpa titik lokasi' : null].filter(Boolean).join(' · ')}</div></div>
+                  <button className="ghost" disabled={mode !== 'view'} onClick={() => gambarLahan(l)}>✏️ Gambar</button>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
         <div className="card o-data">
           <h3>Data petak lahan</h3>
           <div className="sum">
@@ -419,7 +446,7 @@ export default function KawasanDashboard({ kawasan, plots, weather, seasons, pro
             <tbody>
               {PF.map((p) => (
                 <tr key={p.id} className={p.id === sel?.id ? 'sel' : ''} onClick={() => lihatDiPeta(p.id)}>
-                  <td><span className="dot" style={{ background: color(p) }} /><b>Petak {p.no}</b></td>
+                  <td><span className="dot" style={{ background: color(p) }} /><b>{p.kode ?? `Petak ${p.no}`}</b></td>
                   <td>{p.name ?? <span className="mut">–</span>}{p.owner && <div className="mut" style={{ fontSize: 11 }}>pemilik: {p.owner}</div>}</td>
                   <td>{nf(p.area, 2)} ha</td>
                   <td>Padi {p.variety ?? '–'} {p.phase && <span className="tag">{PHASE[p.phase]?.[0] ?? p.phase}</span>}</td>
@@ -435,7 +462,7 @@ export default function KawasanDashboard({ kawasan, plots, weather, seasons, pro
             {PF.map((p) => (
               <div key={p.id} className={`pcard ${p.id === sel?.id ? 'sel' : ''}`} onClick={() => lihatDiPeta(p.id)}>
                 <div className="row" style={{ justifyContent: 'space-between' }}>
-                  <b><span className="dot" style={{ background: color(p) }} />Petak {p.no}{p.name && <> · {p.name}</>} <span className="mut" style={{ fontWeight: 400 }}>· {nf(p.area, 2)} ha</span></b>
+                  <b><span className="dot" style={{ background: color(p) }} />{p.kode ?? `Petak ${p.no}`}{p.name && <> · {p.name}</>} <span className="mut" style={{ fontWeight: 400 }}>· {nf(p.area, 2)} ha</span></b>
                   {p.phase && <span className="tag">{PHASE[p.phase]?.[0] ?? p.phase}</span>}
                 </div>
                 <div className="pgrid">
@@ -455,7 +482,7 @@ export default function KawasanDashboard({ kawasan, plots, weather, seasons, pro
           {sel && (
             <div className="card o-info">
               <h3>Info petak lahan</h3>
-              <div className="row" style={{ justifyContent: 'space-between' }}><div><b style={{ fontSize: 18 }}>Petak {sel.no}</b>{sel.name && <div style={{ fontSize: 14, marginTop: 2 }}>{sel.name}{sel.owner && <span className="mut"> · pemilik {sel.owner}</span>}</div>}</div>
+              <div className="row" style={{ justifyContent: 'space-between' }}><div><b style={{ fontSize: 18 }}>{sel.kode ?? `Petak ${sel.no}`}</b>{sel.name && <div style={{ fontSize: 14, marginTop: 2 }}>{sel.name}{sel.owner && <span className="mut"> · pemilik {sel.owner}</span>}</div>}</div>
                 <span className="tag" style={{ color: sel.wet == null ? undefined : sel.wet ? '#3fb6d3' : '#c9a46a' }}>{sel.wet == null ? 'Belum ada radar' : sel.wet ? 'Tergenang' : 'Kering'}</span></div>
               <div className="kpis" style={{ marginTop: 8 }}>
                 <div className="k"><div className="l">Luas</div><b>{nf(sel.area, 2)} ha</b></div>

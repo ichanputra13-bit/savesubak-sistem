@@ -2,7 +2,7 @@ import { unstable_cache } from 'next/cache'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { DASHBOARD_TAG } from '@/lib/dashboard-cache'
 import { notFound } from 'next/navigation'
-import KawasanDashboard, { type DashPlot, type DashWeather, type DashSeason } from '@/components/kawasan-dashboard/KawasanDashboard'
+import KawasanDashboard, { type DashPlot, type DashWeather, type DashSeason, type DashLahan } from '@/components/kawasan-dashboard/KawasanDashboard'
 
 // Dashboard Kawasan (Save Subak Sistem). Nama petani/pemilik SENGAJA tidak dikirim.
 // 02 Des 2026: semua data diambil lewat 1 fungsi database `dashboard_kawasan`
@@ -16,7 +16,7 @@ export const dynamic = 'force-dynamic'
 const CLEAR = 15
 
 type Log = { d: string; ndvi: number | null; ndwi: number | null; nbr: number | null; cloud: number | null; sar: number | null; phase: string | null }
-type RawPlot = { id: string; no: number; variety: string | null; area: number; farmer?: string | null; owner?: string | null; tenant?: string | null; status?: string | null; geo: DashPlot['geo']; ndvi: number | null; ndviDate: string | null; lastImage: string | null; logs: Log[] }
+type RawPlot = { id: string; no: number; variety: string | null; area: number; farmer?: string | null; owner?: string | null; tenant?: string | null; status?: string | null; kode?: string | null; geo: DashPlot['geo']; ndvi: number | null; ndviDate: string | null; lastImage: string | null; logs: Log[] }
 type Raw = {
   kawasan: { id: string; name: string; local_term: string | null; region: string | null; boundary_geojson: unknown } | null
   plots: RawPlot[]; weather: DashWeather[]; seasons: DashSeason[]
@@ -46,14 +46,18 @@ export default async function KawasanDashboardPage({ params }: Props) {
   if (!raw?.kawasan) notFound()
   const k = raw.kawasan
   // token tautan 'Lengkapi profil' (tidak di-cache: query kecil terpisah)
-  const { data: tk } = await createAdminClient().from('kawasan').select('profil_token').eq('id', kawasanId).maybeSingle()
+  const adm = createAdminClient()
+  const [{ data: tk }, { data: lahan }] = await Promise.all([
+    adm.from('kawasan').select('profil_token').eq('id', kawasanId).maybeSingle(),
+    adm.from('lahan_petani').select('id, kode, nama_pemilik, nama_penggarap, luas_are, jenis_lahan, varietas, patokan, lat, lng').eq('kawasan_id', kawasanId).is('plot_id', null).order('kode'),
+  ])
 
   const plots: DashPlot[] = raw.plots.map((p) => {
     const logs = p.logs ?? []
     const phase = [...logs].reverse().find((l) => l.phase)?.phase ?? null
     return {
       id: p.id, no: p.no, variety: p.variety, area: Number(p.area) || 0, geo: p.geo,
-      name: p.tenant ?? p.farmer ?? p.owner ?? null, status: p.status ?? null, owner: p.owner && p.owner !== (p.tenant ?? p.farmer) ? p.owner : null,
+      name: p.tenant ?? p.farmer ?? p.owner ?? null, status: p.status ?? null, kode: p.kode ?? null, owner: p.owner && p.owner !== (p.tenant ?? p.farmer) ? p.owner : null,
       ndvi: p.ndvi, ndviDate: p.ndviDate, lastImage: p.lastImage, phase,
       sar: logs.filter((l) => l.sar != null).map((l) => ({ d: l.d, f: l.sar as number })),
       phases: logs.filter((l) => l.phase).map((l) => ({ d: l.d, p: l.phase as string })),
@@ -68,6 +72,7 @@ export default async function KawasanDashboardPage({ params }: Props) {
       weather={raw.weather}
       seasons={raw.seasons}
       profilToken={(tk?.profil_token as string | undefined) ?? null}
+      lahan={(lahan ?? []) as DashLahan[]}
     />
   )
 }

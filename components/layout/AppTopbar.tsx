@@ -21,7 +21,7 @@ export default function AppTopbar({ usedAreaHa, maxAreaHa }: Props) {
   const usagePercentage = maxAreaHa > 0 ? Math.round((usedAreaHa / maxAreaHa) * 100) : 0
 
   // Hide the global topbar on the landing page
-  if (pathname === '/' || pathname.startsWith('/daftar')) return null;
+  if (pathname === '/' || pathname.startsWith('/daftar') || pathname.startsWith('/lahan')) return null;
 
   return (
     <header className="w-full bg-white border-b border-gray-200 px-6 py-2 flex items-center justify-between shadow-sm z-50 relative">

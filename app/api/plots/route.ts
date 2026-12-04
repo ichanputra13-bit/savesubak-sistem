@@ -54,5 +54,15 @@ export async function POST(request: NextRequest) {
   })
 
   if (error) return NextResponse.json({ error: error.message }, { status: 500 })
+
+  // Petak digambar dari data lahan tim lapangan → hubungkan kode, munduk, dan lahan_petani.plot_id
+  const plotId = (data as { id?: string } | null)?.id
+  if (plotId && typeof body.lahan_id === 'string') {
+    const { data: l } = await supabase.from('lahan_petani').select('id, kode, munduk_id').eq('id', body.lahan_id).maybeSingle()
+    if (l) {
+      await supabase.from('plots').update({ kode: l.kode, munduk_id: l.munduk_id }).eq('id', plotId)
+      await supabase.from('lahan_petani').update({ plot_id: plotId }).eq('id', l.id)
+    }
+  }
   return NextResponse.json(data)
 }
