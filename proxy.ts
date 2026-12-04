@@ -34,5 +34,5 @@ export function proxy(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ['/((?!api/cron|api/daftar|daftar|profil|media/|vendor/|_next/static|_next/image|favicon.ico).*)'],
+  matcher: ['/((?!api/cron|api/daftar|daftar|profil|logo-save-subak.png|media/|vendor/|_next/static|_next/image|favicon.ico).*)'],
 }
