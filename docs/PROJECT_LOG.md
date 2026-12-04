@@ -2393,3 +2393,14 @@ Kalau hasilnya cuma `spatial_ref_sys` yang `rowsecurity=false` → aman, insiden
 **Status berikutnya:** Bagian 2 profil publik subak; pindahkan KML & sertifikat dari /kelola
 
 ---
+
+## [2026-12-04 19:10] — Akun login per orang (Gede)
+
+**Dikerjakan:**
+- proxy.ts: selain DEMO_PASSWORD, menerima pasangan user:pass dari env Vercel `DEMO_USERS` (sensitive, production+preview). Akun pertama: `gede` (password tidak ditulis di repo/log)
+- /api/lahan: kolom pencatat otomatis diisi nama akun login kalau formulir dikosongkan
+- Diuji: user gede + password benar → 200, password salah → 401
+
+**Catatan:** semua akun masih punya akses penuh (belum ada peran) — peran Admin/Pengelola/Anggota menyusul di Tahap 4 (login email)
+
+---
