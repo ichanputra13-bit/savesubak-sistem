@@ -45,6 +45,8 @@ export default async function KawasanDashboardPage({ params }: Props) {
   const raw = await loadDashboard(kawasanId)
   if (!raw?.kawasan) notFound()
   const k = raw.kawasan
+  // token tautan 'Lengkapi profil' (tidak di-cache: query kecil terpisah)
+  const { data: tk } = await createAdminClient().from('kawasan').select('profil_token').eq('id', kawasanId).maybeSingle()
 
   const plots: DashPlot[] = raw.plots.map((p) => {
     const logs = p.logs ?? []
@@ -65,6 +67,7 @@ export default async function KawasanDashboardPage({ params }: Props) {
       plots={plots}
       weather={raw.weather}
       seasons={raw.seasons}
+      profilToken={(tk?.profil_token as string | undefined) ?? null}
     />
   )
 }

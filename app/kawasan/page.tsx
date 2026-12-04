@@ -1,4 +1,5 @@
 import { createAdminClient } from '@/lib/supabase/admin'
+import Link from 'next/link'
 import KawasanListClient from '@/components/kawasan/KawasanListClient'
 
 export default async function KawasanListPage() {
@@ -32,5 +33,16 @@ export default async function KawasanListPage() {
     plot_area_ha: areaMap.get(k.id) ?? 0,
   }))
 
-  return <KawasanListClient kawasanList={enriched} />
+  const { count: menunggu } = await supabase.from('pendaftaran_kawasan').select('id', { count: 'exact', head: true }).eq('status', 'menunggu')
+
+  return (
+    <>
+      <div style={{ maxWidth: 1200, margin: '12px auto 0', padding: '0 16px', display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
+        <Link href="/pendaftaran" style={{ border: '1px solid #cfe3d3', background: menunggu ? '#e8f6ec' : '#fff', borderRadius: 10, padding: '8px 14px', fontSize: 14, fontWeight: 600, color: '#1f6b35', textDecoration: 'none' }}>
+          📥 Pendaftaran subak & kelompok{menunggu ? ` · ${menunggu} menunggu` : ''}
+        </Link>
+      </div>
+      <KawasanListClient kawasanList={enriched} />
+    </>
+  )
 }

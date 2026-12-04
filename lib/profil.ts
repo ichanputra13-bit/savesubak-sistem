@@ -1,0 +1,82 @@
+// Profil subak / kelompok — tipe & pilihan bersama (dipakai formulir /daftar,
+// API pendaftaran, dan halaman profil). Lihat docs/migration_v25_profil_subak.sql.
+
+export type Jenis = 'subak' | 'kelompok_tani' | 'gapoktan' | 'individu' | 'perusahaan'
+
+export const JENIS_LABEL: Record<Jenis, string> = {
+  subak: 'Subak',
+  kelompok_tani: 'Kelompok Tani',
+  gapoktan: 'Gapoktan',
+  individu: 'Petani individu',
+  perusahaan: 'Perusahaan / lembaga',
+}
+
+// Jabatan yang ditawarkan per jenis (selalu bisa diketik sendiri lewat "Lainnya")
+export const JABATAN: Record<Jenis, string[]> = {
+  subak: ['Pekaseh', 'Panglima / Petajuh (pembantu pekaseh)', 'Penyarikan (sekretaris)', 'Petengen (bendahara)', 'Kasinoman / Juru arah'],
+  kelompok_tani: ['Ketua', 'Wakil ketua', 'Sekretaris', 'Bendahara'],
+  gapoktan: ['Ketua', 'Wakil ketua', 'Sekretaris', 'Bendahara'],
+  individu: ['Pemilik / petani'],
+  perusahaan: ['Penanggung jawab', 'Kontak lapangan'],
+}
+
+export const PROGRAM_PILIHAN = ['Save Subak', 'Organik bersertifikat', 'Konversi organik', 'Regenerative', 'Astungkara Way']
+
+export interface Prajuru { jabatan: string; nama: string; hp?: string }
+export interface Munduk { kode?: string; nama: string; kelian?: string; hp?: string; luas_ha?: number | null }
+export interface FotoInput { path: string; caption?: string; sampul?: boolean }
+
+export interface ProfilData {
+  jenis: Jenis
+  nama: string
+  desa?: string; kecamatan?: string; kabupaten?: string
+  tahun_berdiri?: string
+  jumlah_anggota?: number | null
+  luas_resmi_ha?: number | null
+  pola_tanam?: string
+  sumber_air?: string
+  pura?: string
+  odalan?: string
+  batas_utara?: string; batas_selatan?: string; batas_timur?: string; batas_barat?: string
+  cerita?: string
+  keunikan?: string
+  gapoktan_anggota?: string
+  program?: string[]
+  lokasi?: { lat: number; lng: number } | null
+  prajuru: Prajuru[]
+  munduk: Munduk[]
+  pengisi: { nama: string; hp?: string; peran?: string }
+}
+
+// Kolom teks di tabel kawasan yang diisi langsung dari ProfilData
+export const KOLOM_TEKS = ['desa', 'kecamatan', 'kabupaten', 'tahun_berdiri', 'pola_tanam', 'sumber_air', 'pura', 'odalan',
+  'batas_utara', 'batas_selatan', 'batas_timur', 'batas_barat', 'cerita', 'keunikan', 'gapoktan_anggota'] as const
+
+const s = (v: unknown, max = 4000) => (typeof v === 'string' ? v.trim().slice(0, max) : '')
+const n = (v: unknown) => { const x = typeof v === 'string' ? Number(v.replace(',', '.')) : Number(v); return Number.isFinite(x) && x > 0 ? x : null }
+
+// Bersihkan & batasi input dari formulir publik
+export function bersihkan(raw: unknown): ProfilData | string {
+  const d = (raw ?? {}) as Record<string, unknown>
+  const jenis = d.jenis as Jenis
+  if (!JENIS_LABEL[jenis]) return 'Jenis belum dipilih'
+  const nama = s(d.nama, 120)
+  if (!nama) return 'Nama subak / kelompok wajib diisi'
+  const pengisi = (d.pengisi ?? {}) as Record<string, unknown>
+  if (!s(pengisi.nama)) return 'Nama pengisi formulir wajib diisi'
+  const out: ProfilData = {
+    jenis, nama,
+    jumlah_anggota: n(d.jumlah_anggota) !== null ? Math.round(n(d.jumlah_anggota) as number) : null,
+    luas_resmi_ha: n(d.luas_resmi_ha),
+    program: Array.isArray(d.program) ? (d.program as unknown[]).map((x) => s(x, 60)).filter(Boolean).slice(0, 10) : [],
+    lokasi: d.lokasi && typeof d.lokasi === 'object' && Number.isFinite((d.lokasi as { lat: number }).lat) ? { lat: Number((d.lokasi as { lat: number }).lat), lng: Number((d.lokasi as { lng: number }).lng) } : null,
+    prajuru: (Array.isArray(d.prajuru) ? d.prajuru : []).map((p: Record<string, unknown>) => ({ jabatan: s(p.jabatan, 80), nama: s(p.nama, 120), hp: s(p.hp, 30) })).filter((p) => p.nama && p.jabatan).slice(0, 30),
+    munduk: (Array.isArray(d.munduk) ? d.munduk : []).map((m: Record<string, unknown>) => ({ kode: s(m.kode, 6).toUpperCase(), nama: s(m.nama, 120), kelian: s(m.kelian, 120), hp: s(m.hp, 30), luas_ha: n(m.luas_ha) })).filter((m) => m.nama).slice(0, 40),
+    pengisi: { nama: s(pengisi.nama, 120), hp: s(pengisi.hp, 30), peran: s(pengisi.peran, 80) },
+  }
+  for (const k of KOLOM_TEKS) (out as unknown as Record<string, string>)[k] = s(d[k], k === 'cerita' || k === 'keunikan' ? 8000 : 400)
+  return out
+}
+
+export const fotoUrl = (path: string | null | undefined) =>
+  path ? `${process.env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/public/kawasan-foto/${path}` : null
