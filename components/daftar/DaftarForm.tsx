@@ -202,6 +202,7 @@ export default function DaftarForm({ token, awal, namaKawasan }: { token?: strin
 }
 
 const CSS = `
+html,body{background:#0a0a0a}
 .df{--bg:#0a0a0a;--card:#141413;--line:#2a2a28;--txt:#f4f4f0;--mut:#9a9a96;--acc:#5db26f;min-height:100vh;background:var(--bg);color:var(--txt);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;font-size:15px;line-height:1.5;padding:0 16px 60px;max-width:760px;margin:0 auto}
 .df .hero{padding:28px 0 8px}.df .logo{font-weight:800;line-height:.95;font-size:20px;letter-spacing:-.02em;margin-bottom:18px}
 .df h1{font-family:Anton,Impact,"Arial Narrow",sans-serif;font-weight:400;font-size:38px;line-height:1.05;margin:0 0 12px;letter-spacing:.01em}
