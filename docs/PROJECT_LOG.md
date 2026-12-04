@@ -2404,3 +2404,22 @@ Kalau hasilnya cuma `spatial_ref_sys` yang `rowsecurity=false` → aman, insiden
 **Catatan:** semua akun masih punya akses penuh (belum ada peran) — peran Admin/Pengelola/Anggota menyusul di Tahap 4 (login email)
 
 ---
+
+## [2026-12-05 06:30] — Profil subak publik (Bagian 2) & Surat keikutsertaan
+
+**Dikerjakan:**
+- Migration v29: kolom `kawasan.profil_publik` (default false) — docs/migration_v29_profil_publik.sql (tidak ada tabel baru)
+- Halaman publik `/profil` (daftar subak mitra) dan `/profil/<kode>` (atau id): tab Profil | Data lahan, peta petak berwarna fase + saklar batas wilayah; data dibersihkan di server (lib/profil-publik.ts) — tanpa nama petani, No. HP, kode petak
+- Hanya tampil bila profil_publik = true; admin bisa pratinjau dengan `?pratinjau=<profil_token>`
+- Dashboard kawasan: tombol 👁 Pratinjau / 🌐 Lihat profil publik, 🌐 Tampilkan ke publik (PATCH /api/kawasan/[id], wajib punya kode), 🖨 Surat keikutsertaan
+- `/surat/keikutsertaan?k=<id>`: surat A4 kop Save Subak + QR (paket npm `qrcode`), pengurus pertama & nama kawasan terisi otomatis
+- proxy.ts: /profil dibuka tanpa password; AppTopbar disembunyikan di /profil dan /surat
+
+**Keputusan/catatan penting:**
+- Nama pengurus (prajuru) & kelian munduk DITAMPILKAN di profil publik (jabatan publik), No. HP tidak — sesuai PRD
+- Kalimat surat tidak menyebut "tanpa biaya" — menunggu konfirmasi Ichan
+- Semua kawasan masih tersembunyi; profil masih kosong (belum ada cerita/foto/prajuru) — perlu diisi lewat tautan "Lengkapi profil"
+
+**Status berikutnya:** Ichan cek pratinjau & surat; isi profil Sangeh dulu lalu tampilkan; tautkan /profil dari savesubak.org (halaman Subak Mitra) setelah akses repo adik ipar.
+
+---
