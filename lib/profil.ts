@@ -23,6 +23,11 @@ export const JABATAN: Record<Jenis, string[]> = {
 export type JenisLahan = 'organik' | 'konversi' | 'regenerative' | 'umum'
 export const JENIS_LAHAN: Record<JenisLahan, string> = { organik: 'Organik', konversi: 'Konversi', regenerative: 'Regenerative', umum: 'Umum (campuran)' }
 
+// Kabupaten/kota di Bali — pilihan wajib di formulir; dipakai juga untuk halaman Subak Mitra per kabupaten (/profil/k/<slug>)
+export const KABUPATEN = ['Badung', 'Bangli', 'Buleleng', 'Gianyar', 'Jembrana', 'Karangasem', 'Klungkung', 'Tabanan', 'Kota Denpasar'] as const
+export const slugKab = (k: string) => k.toLowerCase().replace(/^kota\s+/, '').replace(/\s+/g, '-')
+export const kabDariSlug = (slug: string) => KABUPATEN.find((k) => slugKab(k) === slug.toLowerCase()) ?? null
+
 export interface Prajuru { jabatan: string; nama: string; hp?: string }
 export interface Munduk { kode?: string; nama: string; kelian?: string; hp?: string; luas_ha?: number | null }
 export interface FotoInput { path: string; caption?: string; sampul?: boolean }
@@ -65,6 +70,7 @@ export function bersihkan(raw: unknown): ProfilData | string {
   if (!nama) return 'Nama subak / kelompok wajib diisi'
   const pengisi = (d.pengisi ?? {}) as Record<string, unknown>
   if (!s(pengisi.nama)) return 'Nama pengisi formulir wajib diisi'
+  if (!(KABUPATEN as readonly string[]).includes(s(d.kabupaten))) return 'Kabupaten wajib dipilih'
   const out: ProfilData = {
     jenis, nama,
     jumlah_anggota: n(d.jumlah_anggota) !== null ? Math.round(n(d.jumlah_anggota) as number) : null,

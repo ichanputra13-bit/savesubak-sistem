@@ -23,14 +23,34 @@ html,body{background:#f4efe4}
 .pp .kartu small{text-transform:uppercase;letter-spacing:.1em;font-size:11px;color:var(--g);font-weight:600}
 .pp .kartu b{font-size:19px;line-height:1.25}
 
+/* menu situs */
+.pp .site{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 20px;max-width:1120px;margin:0 auto}
+.pp .site .logo{display:flex;background:#fff;border-radius:12px;padding:3px}
+.pp .site .logo img{width:52px;height:52px;object-fit:contain;display:block}
+.pp .site nav{display:flex;gap:18px;align-items:center;font-size:14px;font-weight:500}
+.pp .site nav a{text-decoration:none;color:var(--mut)}
+.pp .site nav a.on{color:var(--ink);border-bottom:2px solid var(--g);padding-bottom:2px}
+.pp .site nav a.masuk{border:1px solid currentColor;border-radius:999px;padding:6px 14px;color:var(--ink)}
+.pp .site.terang nav a{color:rgba(255,255,255,.85)}.pp .site.terang nav a.on{color:#fff;border-color:#cfe3a6}.pp .site.terang nav a.masuk{color:#fff}
+@media(max-width:420px){.pp .site nav{gap:12px;font-size:13px}.pp .site .logo img{width:44px;height:44px}}
+.pp .cariSubak{width:100%;margin-top:24px;padding:14px 16px;border-radius:14px;border:1px solid var(--line);background:var(--card);font:inherit;font-size:16px;color:var(--ink)}
+.pp .kabGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px}
+.pp .kab{position:relative;display:flex;flex-direction:column;gap:2px;background:var(--card);border:1px solid var(--line);border-radius:6px 22px 6px 22px;padding:16px 44px 16px 18px;text-decoration:none}
+.pp .kab b{font-family:var(--f-anton);font-weight:400;font-size:26px;line-height:1.05;text-transform:uppercase}
+.pp .kab span{font-size:14px;color:var(--g);font-weight:600}.pp .kab small{font-size:12px;color:var(--mut)}
+.pp .kab i{position:absolute;right:18px;top:50%;transform:translateY(-50%);font-style:normal;font-size:20px;color:var(--g)}
+.pp .filter{display:flex;gap:8px;flex-wrap:wrap;margin-top:18px}
+.pp .filter button{border:1px solid var(--line);background:var(--card);border-radius:999px;padding:8px 14px;font:inherit;font-size:14px;cursor:pointer;color:var(--ink)}
+.pp .filter button.on{background:var(--g);border-color:var(--g);color:#fff}
+.pp .kartu .img{position:relative}
+.pp .kartu .img em{position:absolute;left:10px;bottom:10px;font-style:normal;font-size:12px;font-weight:600;color:#fff;border-radius:999px;padding:3px 10px}
+
 /* hero */
 .pp .hero{position:relative;min-height:62vh;display:flex;align-items:flex-end;color:#fff;background:#24401f center/cover}
 .pp .hero:before{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(10,20,8,.15) 0%,rgba(10,20,8,.25) 40%,rgba(10,20,8,.82) 100%)}
 .pp .hero.polos{background:radial-gradient(ellipse at 20% 0%,#5f8f3c 0%,#24401f 60%,#152812 100%)}
 .pp .hero.polos:after{content:"";position:absolute;inset:0;opacity:.18;background:repeating-linear-gradient(170deg,transparent 0 38px,rgba(255,255,255,.5) 38px 40px)}
-.pp .hero .top{position:absolute;top:0;left:0;right:0;z-index:2;max-width:none}
-.pp .hero .top .brand{background:#fff;color:var(--ink);padding:6px 9px;border-radius:6px}
-.pp .hero .top .pill{border-color:#fff;color:#fff}
+.pp .hero .site{position:absolute;top:0;left:0;right:0;z-index:2;max-width:none}
 .pp .hero .in{position:relative;z-index:2;max-width:1120px;width:100%;margin:0 auto;padding:110px 20px 34px}
 .pp .hero .eyebrow{color:#cfe3a6}
 .pp .hero .judul{color:#fff;text-shadow:0 2px 24px rgba(0,0,0,.35)}
@@ -40,8 +60,8 @@ html,body{background:#f4efe4}
 .pp .pratinjau{background:#fff3c4;color:#5b4500;text-align:center;padding:9px 14px;font-size:13px;font-weight:500}
 
 /* angka */
-.pp .angka{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:1px;background:var(--line);border:1px solid var(--line);border-radius:6px 22px 6px 22px;overflow:hidden;margin:-30px 0 0;position:relative;z-index:3}
-.pp .angka>div{background:var(--card);padding:16px 18px}
+.pp .angka{display:flex;flex-wrap:wrap;gap:1px;background:var(--line);border:1px solid var(--line);border-radius:6px 22px 6px 22px;overflow:hidden;margin:-30px 0 0;position:relative;z-index:3}
+.pp .angka>div{background:var(--card);padding:16px 18px;flex:1 1 140px}
 .pp .angka b{display:block;font-family:var(--f-anton);font-weight:400;font-size:32px;line-height:1.05;color:var(--g)}
 .pp .angka span{font-size:12px;color:var(--mut);text-transform:uppercase;letter-spacing:.08em}
 

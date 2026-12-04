@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import Link from 'next/link'
 import { WIZ_CSS } from '@/components/ui/wizard-css'
-import { JENIS_LABEL, JENIS_LAHAN, type Jenis, type JenisLahan } from '@/lib/profil'
+import { JENIS_LABEL, JENIS_LAHAN, KABUPATEN, type Jenis, type JenisLahan } from '@/lib/profil'
 
 type K = { id: string; name: string; kode: string | null; jenis: string | null }
 type M = { id: string; kawasan_id: string; kode: string | null; nama: string }
@@ -65,6 +65,7 @@ export default function LahanForm({ kawasanAwal }: { kawasanAwal?: string }) {
 
   async function simpanSubak() {
     if (!baruK) return
+    if (!baruK.kabupaten) { setErr('Kabupaten wajib dipilih'); return }
     setBusy(true); setErr('')
     try {
       const r = await fetch('/api/kawasan/cepat', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(baruK) })
@@ -151,7 +152,7 @@ export default function LahanForm({ kawasanAwal }: { kawasanAwal?: string }) {
           <div className="g3">
             <label>Desa<input value={baruK.desa} onChange={(e) => setBaruK({ ...baruK, desa: e.target.value })} /></label>
             <label>Kecamatan<input value={baruK.kecamatan} onChange={(e) => setBaruK({ ...baruK, kecamatan: e.target.value })} /></label>
-            <label>Kabupaten<input value={baruK.kabupaten} onChange={(e) => setBaruK({ ...baruK, kabupaten: e.target.value })} /></label>
+            <label>Kabupaten *<select value={baruK.kabupaten} onChange={(e) => setBaruK({ ...baruK, kabupaten: e.target.value })}><option value="">— pilih —</option>{KABUPATEN.map((k) => <option key={k}>{k}</option>)}</select></label>
           </div>
           <button className="big" disabled={busy} onClick={simpanSubak}>{busy ? 'Menyimpan…' : 'Simpan subak'}</button>
         </div>}

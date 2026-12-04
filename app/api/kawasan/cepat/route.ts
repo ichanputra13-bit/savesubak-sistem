@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { bustDashboardAfter } from '@/lib/dashboard-cache'
-import { JENIS_LABEL, type Jenis } from '@/lib/profil'
+import { JENIS_LABEL, KABUPATEN, type Jenis } from '@/lib/profil'
 
 // Tambah subak/kelompok cepat dari formulir data lahan (tim internal, langsung jadi tanpa persetujuan).
 export async function POST(req: NextRequest) {
@@ -18,6 +18,7 @@ export async function POST(req: NextRequest) {
   if (ada) return NextResponse.json({ error: `Kode ${kode} sudah dipakai subak lain` }, { status: 409 })
   const s = (v: unknown) => (typeof v === 'string' && v.trim() ? v.trim().slice(0, 120) : null)
   const desa = s(b.desa), kec = s(b.kecamatan), kab = s(b.kabupaten)
+  if (!kab || !(KABUPATEN as readonly string[]).includes(kab)) return NextResponse.json({ error: 'Kabupaten wajib dipilih' }, { status: 400 })
   const { data, error } = await supabase.from('kawasan').insert({
     name, jenis, kode, desa, kecamatan: kec, kabupaten: kab,
     local_term: JENIS_LABEL[jenis], region: [desa, kec, kab].filter(Boolean).join(', ') || 'Bali',

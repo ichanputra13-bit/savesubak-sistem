@@ -92,14 +92,34 @@ async function muat(slug: string): Promise<ProfilPublik | null> {
 // Cache 5 menit, ikut dibuang saat data kawasan/petak berubah (tag yang sama dengan dashboard)
 export const ambilProfilPublik = unstable_cache(muat, ['profil-publik-v1'], { revalidate: 300, tags: [DASHBOARD_TAG] })
 
-export async function daftarProfilPublik() {
-  const db = createAdminClient()
-  const { data } = await db.from('kawasan').select('id, name, kode, jenis, local_term, jenis_lahan, desa, kecamatan, kabupaten, region, foto_sampul, luas_resmi_ha').eq('profil_publik', true).order('name')
-  return (data ?? []).map((k) => ({
-    slug: (k.kode as string | null)?.toLowerCase() ?? (k.id as string), nama: k.name as string,
-    jenis: JENIS_LABEL[k.jenis as Jenis] ?? (k.local_term as string | null) ?? null,
-    jenisLahan: JENIS_LAHAN[k.jenis_lahan as JenisLahan] ?? null,
-    lokasi: [k.desa, k.kecamatan, k.kabupaten].filter(Boolean).join(', ') || (k.region as string) || 'Bali',
-    sampul: fotoUrl(k.foto_sampul as string | null), luasResmiHa: (k.luas_resmi_ha as number | null) ?? null,
-  }))
+export interface KartuSubak {
+  slug: string; nama: string; jenis: string | null; jenisLahan: string | null; jenisLahanKode: string | null
+  desa: string | null; kecamatan: string | null; kabupaten: string; lokasi: string
+  sampul: string | null; luasResmiHa: number | null; tahunBerdiri: string | null
+  petak: number; ha: number; lat: number | null; lng: number | null
 }
+
+// Semua kawasan yang tampil publik (untuk /profil dan /profil/k/<kabupaten>). Tanpa data petani.
+async function muatDaftar(): Promise<KartuSubak[]> {
+  const db = createAdminClient()
+  const [{ data }, { data: ringkas }] = await Promise.all([
+    db.from('kawasan').select('id, name, kode, jenis, local_term, jenis_lahan, desa, kecamatan, kabupaten, region, foto_sampul, luas_resmi_ha, tahun_berdiri').eq('profil_publik', true).order('name'),
+    db.rpc('profil_publik_ringkas'),
+  ])
+  const r = new Map(((ringkas ?? []) as { kawasan_id: string; petak: number; ha: number; lat: number | null; lng: number | null }[]).map((x) => [x.kawasan_id, x]))
+  return (data ?? []).map((k) => {
+    const x = r.get(k.id as string)
+    return {
+      slug: (k.kode as string | null)?.toLowerCase() ?? (k.id as string), nama: k.name as string,
+      jenis: JENIS_LABEL[k.jenis as Jenis] ?? (k.local_term as string | null) ?? null,
+      jenisLahan: JENIS_LAHAN[k.jenis_lahan as JenisLahan] ?? null, jenisLahanKode: (k.jenis_lahan as string | null) ?? null,
+      desa: (k.desa as string | null) ?? null, kecamatan: (k.kecamatan as string | null) ?? null,
+      kabupaten: (k.kabupaten as string | null) || 'Lainnya',
+      lokasi: [k.desa, k.kecamatan, k.kabupaten].filter(Boolean).join(', ') || (k.region as string) || 'Bali',
+      sampul: fotoUrl(k.foto_sampul as string | null), luasResmiHa: (k.luas_resmi_ha as number | null) ?? null,
+      tahunBerdiri: (k.tahun_berdiri as string | null) ?? null,
+      petak: Number(x?.petak ?? 0), ha: Number(x?.ha ?? 0), lat: x?.lat ?? null, lng: x?.lng ?? null,
+    }
+  })
+}
+export const daftarProfilPublik = unstable_cache(muatDaftar, ['profil-daftar-v2'], { revalidate: 300, tags: [DASHBOARD_TAG] })

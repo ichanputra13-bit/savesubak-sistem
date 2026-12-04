@@ -2423,3 +2423,21 @@ Kalau hasilnya cuma `spatial_ref_sys` yang `rowsecurity=false` → aman, insiden
 **Status berikutnya:** Ichan cek pratinjau & surat; isi profil Sangeh dulu lalu tampilkan; tautkan /profil dari savesubak.org (halaman Subak Mitra) setelah akses repo adik ipar.
 
 ---
+
+## [2026-12-05 07:10] — Subak Mitra per kabupaten + kabupaten wajib (dropdown)
+
+**Dikerjakan:**
+- Surat keikutsertaan: dipadatkan agar 1 halaman saat dicetak (termasuk dari HP), tambah "tanpa biaya", penanda tangan dikonfirmasi M. Ichsan Putra Andita (Pendiri)
+- Kabupaten WAJIB dan berupa dropdown (9 kabupaten/kota Bali, `KABUPATEN` di lib/profil.ts) di /daftar, di "＋ Subak / kelompok belum ada" pada /lahan/baru, dan divalidasi di API (/api/daftar lewat bersihkan(), /api/kawasan/cepat)
+- Migration v30: fungsi `profil_publik_ringkas()` (petak, ha, titik tengah per kawasan publik; hanya service_role)
+- /profil jadi halaman "Subak Mitra": menu seperti savesubak.org (Beranda · Subak Mitra · Masuk), angka ringkas, kotak cari (nama/desa/kecamatan), peta Bali dengan titik per subak, kartu per kabupaten
+- Halaman baru /profil/k/<kabupaten> (mis. badung, denpasar, lainnya): filter jenis lahan, dikelompokkan per kecamatan
+- Profil subak: logo daun Save Subak + menu di hero, kotak angka tidak menyisakan sel kosong, label lokasi menaut ke halaman kabupaten
+
+**Keputusan/catatan penting:**
+- Cara 1 disetujui: halaman Subak Mitra hidup di sistem.savesubak.org; savesubak.org cukup menambah menu "Subak Mitra" → sistem.savesubak.org/profil dan tombol "Masuk" (menunggu akses repo adik ipar)
+- Kawasan tanpa kabupaten masuk kelompok "Lainnya" (mis. Regenerative)
+
+**Status berikutnya:** Ichan setujui pendaftaran Sri Galih (sudah) → tampilkan ke publik → cek /profil; tombol ✏️ Isi profil (menunggu jawaban); tautan menu di savesubak.org.
+
+---

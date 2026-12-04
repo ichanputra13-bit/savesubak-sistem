@@ -4,7 +4,9 @@ import dynamic from 'next/dynamic'
 import Link from 'next/link'
 import { Fragment, useMemo, useState } from 'react'
 import type { ProfilPublik } from '@/lib/profil-publik'
+import { kabDariSlug, slugKab } from '@/lib/profil'
 import { PROFIL_CSS } from './profil-css'
+import SiteHeader from './SiteHeader'
 
 const PetaPublik = dynamic(() => import('./PetaPublik'), { ssr: false, loading: () => <div style={{ height: '100%', background: '#dfe7d2' }} /> })
 
@@ -53,9 +55,9 @@ export default function ProfilPublikView({ p, pratinjau }: { p: ProfilPublik; pr
       {pratinjau && <div className="pratinjau">👁 Pratinjau — profil ini belum tampil untuk umum. Tampilkan dari dashboard kawasan.</div>}
 
       <section className={`hero ${p.sampul ? '' : 'polos'}`} style={p.sampul ? { backgroundImage: `url(${p.sampul})` } : undefined}>
-        <header className="top"><a href="https://savesubak.org" className="brand">SAVE<br />SUBAK</a><Link href="/profil" className="pill">Semua subak mitra</Link></header>
+        <SiteHeader terang />
         <div className="in">
-          <p className="eyebrow">{p.jenis ?? 'Mitra Save Subak'} · {p.lokasi}</p>
+          <p className="eyebrow">{p.kabupaten && kabDariSlug(slugKab(p.kabupaten)) ? <Link href={`/profil/k/${slugKab(p.kabupaten)}`} style={{ textDecoration: 'none' }}>{p.jenis ?? 'Mitra Save Subak'} · {p.lokasi}</Link> : <>{p.jenis ?? 'Mitra Save Subak'} · {p.lokasi}</>}</p>
           <h1 className="judul">{p.nama}</h1>
           <div className="badges">
             {p.jenisLahan && <span className={`badge ${/organik/i.test(p.jenisLahan) ? 'org' : ''}`}>🌾 {p.jenisLahan}</span>}

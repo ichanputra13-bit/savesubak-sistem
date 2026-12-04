@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react'
 import { WIZ_CSS } from '@/components/ui/wizard-css'
-import { JABATAN, JENIS_LABEL, JENIS_LAHAN, fotoUrl, type Jenis, type JenisLahan, type Munduk, type Prajuru, type ProfilData } from '@/lib/profil'
+import { JABATAN, JENIS_LABEL, JENIS_LAHAN, KABUPATEN, fotoUrl, type Jenis, type JenisLahan, type Munduk, type Prajuru, type ProfilData } from '@/lib/profil'
 
 type Foto = { path: string; caption: string; sampul: boolean }
 type Teks = Omit<ProfilData, 'prajuru' | 'munduk' | 'pengisi' | 'jenis' | 'jenis_lahan' | 'lokasi' | 'jumlah_anggota' | 'luas_resmi_ha'>
@@ -58,7 +58,7 @@ export default function DaftarForm({ token, awal, namaKawasan }: { token?: strin
     setLokasi(d.lokasi); setFoto(d.foto ?? []); setPengisi(d.pengisi); setStep(d.step ?? 0); setDraft(null)
   }
 
-  const set = (k: keyof Teks) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => setT({ ...t, [k]: e.target.value })
+  const set = (k: keyof Teks) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => setT({ ...t, [k]: e.target.value })
   const subak = jenis === 'subak'
   const lahanBersama = jenis === 'subak' || jenis === 'kelompok_tani' || jenis === 'gapoktan'
 
@@ -85,6 +85,7 @@ export default function DaftarForm({ token, awal, namaKawasan }: { token?: strin
     setErr('')
     if (!jenis) { setErr('Pilih jenis dulu'); return }
     if (!t.nama.trim()) { setErr('Nama wajib diisi'); return }
+    if (!t.kabupaten) { setErr('Kabupaten wajib dipilih'); return }
     if (!pengisi.nama.trim()) { setErr('Isi nama Anda (pengisi formulir)'); return }
     if (upl > 0) { setErr('Tunggu foto selesai diunggah'); return }
     setBusy(true)
@@ -116,7 +117,7 @@ export default function DaftarForm({ token, awal, namaKawasan }: { token?: strin
       <div className="g3">
         <label>Desa<input value={t.desa} onChange={set('desa')} /></label>
         <label>Kecamatan<input value={t.kecamatan} onChange={set('kecamatan')} /></label>
-        <label>Kabupaten<input value={t.kabupaten} onChange={set('kabupaten')} /></label>
+        <label>Kabupaten *<select value={t.kabupaten} onChange={set('kabupaten')}><option value="">— pilih —</option>{KABUPATEN.map((k) => <option key={k}>{k}</option>)}</select></label>
       </div>
       <div className="g3">
         {jenis !== 'individu' && <label>Tahun berdiri<input value={t.tahun_berdiri} onChange={set('tahun_berdiri')} placeholder="mis. 1920 / ± abad 19" /></label>}
@@ -227,6 +228,7 @@ export default function DaftarForm({ token, awal, namaKawasan }: { token?: strin
     setErr('')
     if (S[cur].key === 'jenis' && !jenis) return setErr('Pilih jenis dulu')
     if (S[cur].key === 'id' && !t.nama.trim()) return setErr('Nama wajib diisi')
+    if (S[cur].key === 'id' && !t.kabupaten) return setErr('Kabupaten wajib dipilih')
     setStep(cur + 1); window.scrollTo({ top: 0 })
   }
 
