@@ -62,7 +62,7 @@ export default async function SuratKeikutsertaan({ searchParams }: { searchParam
           <li><b>Memasarkan hasil panen</b> anggota dengan membawa nama dan cerita {jenis?.toLowerCase() ?? 'subak / kelompok'} kami, sehingga pembeli dapat menelusuri asal berasnya.</li>
           <li><b>Menampilkan profil</b> {jenis?.toLowerCase() ?? 'subak / kelompok'} kami (cerita, foto, pengurus, ringkasan lahan) di savesubak.org. Nama dan nomor HP petani tidak ditampilkan untuk umum.</li>
         </ol>
-        <p>Keikutsertaan ini bersifat sukarela dan dapat dihentikan sewaktu-waktu dengan memberi tahu tim Save Subak.</p>
+        <p>Keikutsertaan ini bersifat sukarela, <b>tanpa biaya</b>, dan dapat dihentikan sewaktu-waktu dengan memberi tahu tim Save Subak.</p>
 
         <div className="daftar">
           <div className="qr" dangerouslySetInnerHTML={{ __html: qr }} />
@@ -107,7 +107,7 @@ html,body{background:#d9d6cc}
 .sp .data{border-collapse:collapse;margin:4px 0 8px 14px}
 .sp .data td{padding:3px 6px;vertical-align:bottom}
 .sp .data td:first-child{width:130px}
-.sp .isian{display:inline-block;width:300px;border-bottom:1px dotted #333;height:1.1em;vertical-align:bottom}
+.sp .isian{display:inline-block;width:min(300px,52vw);border-bottom:1px dotted #333;height:1.1em;vertical-align:bottom}
 .sp .isian.pendek{width:180px}
 .sp .hint{font-size:9.5pt;color:#777;margin-left:6px}
 .sp ol{margin:6px 0 6px 0;padding-left:26px}.sp li{margin:3px 0}
@@ -118,11 +118,21 @@ html,body{background:#d9d6cc}
 .sp .ttd{display:grid;grid-template-columns:1fr 1fr;gap:24px;text-align:center;margin-top:6px}
 .sp .ruang{height:24mm}
 .sp .nama{text-decoration:underline}
-@page{size:A4;margin:0}
+/* Cetak: dipadatkan supaya muat 1 halaman A4 (juga dari HP yang menambah header/footer & margin sendiri) */
+@page{size:A4;margin:10mm 12mm}
 @media print{
   html,body{background:#fff}
   .sp{padding:0}.sp .tb{display:none}
-  .sp .a4{box-shadow:none;margin:0;width:210mm;min-height:297mm}
+  .sp .a4{box-shadow:none;margin:0;width:auto;min-height:0;padding:0 4mm;font-size:10.5pt;line-height:1.38}
+  .sp .kop img{width:58px;height:58px}.sp .kop h1{font-size:22pt}.sp .kop p{font-size:10pt}
+  .sp .rule{margin:6px 0 10px}
+  .sp h2{font-size:12pt}.sp .nomor{margin-bottom:8px}
+  .sp p{margin:4px 0}.sp li{margin:2px 0}
+  .sp .data td{padding:1px 6px}.sp .isian{width:300px}
+  .sp .daftar{margin:8px 0;padding:8px 12px}.sp .qr{width:24mm;height:24mm}.sp .daftar p{font-size:10pt}
+  .sp .tempat{margin-top:8px}
+  .sp .ruang{height:17mm}
+  .sp .a4,.sp .ttd{break-inside:avoid;page-break-inside:avoid}
   header.w-full{display:none!important}
 }
 `
