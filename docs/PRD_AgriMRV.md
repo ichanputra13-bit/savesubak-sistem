@@ -249,6 +249,8 @@ Rebranding agrimrv → **Save Subak Sistem**. Alamat publik direncanakan **siste
 
 **Berikutnya — Save Subak Sistem:**
 - [x] Formulir pendaftaran subak/kelompok (/daftar) — selesai Bagian 1, lihat di atas
+- [x] Formulir /daftar: "Program" diganti **Jenis lahan** (Organik/Konversi/Regenerative/Umum) — v26; versi HP langkah-per-langkah (kartu pengurus, kamera, simpan otomatis, ringkasan)
+- [x] **Data lahan petani (pengganti Sheet Gede)**: formulir HP /lahan/baru (pilih/ tambah subak & munduk, kode petak otomatis mis. SGH-MM-002, GPS), tabel `lahan_petani` (v27); dashboard: daftar **Lahan belum digambar** + tombol Gambar (petak baru terhubung kode & munduk), kode petak tampil di tabel/peta
 - [ ] **Bagian 2 (berikutnya):** Profil publik subak (tab Profil subak | Data lahan): foto sampul, cerita, fakta, galeri, status organik otomatis, prajuru (No. HP hanya untuk login), batas U/S/T/B — mockup sudah disetujui
 - [ ] **Bagian 3:** Peta: tombol on/off Batas subak & Batas munduk, lapisan sumber air & pura; alat gambar batas subak/munduk
 - [ ] "Program / mitra" sebagai tag terpisah dari jenis kawasan (mis. Astungkara Way, Regenerative); kawasan "Regenerative" ditata ulang jadi program

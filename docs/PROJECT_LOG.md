@@ -2377,3 +2377,19 @@ Kalau hasilnya cuma `spatial_ref_sys` yang `rowsecurity=false` → aman, insiden
 **Status berikutnya:** Bagian 2 — halaman profil publik subak (tab Profil subak | Data lahan) sesuai mockup; Bagian 3 — batas subak/munduk & lapisan air/pura di peta
 
 ---
+
+## [2026-12-04 19:00] — Jenis lahan, /daftar versi HP, Data lahan petani (/lahan/baru) + Lahan belum digambar
+
+**Dikerjakan:**
+- v26: `kawasan.jenis_lahan` (organik/konversi/regenerative/umum) menggantikan "Program yang diikuti" di formulir (Astungkara Way dihapus dari pilihan); Regenerative → jenis_lahan regenerative
+- /daftar versi HP (≤760px): 1 bagian per layar, progres, tombol Kembali/Lanjut menempel di bawah, pengurus & munduk berbentuk kartu (jabatan berupa tombol), ambil foto kamera/galeri, simpan otomatis (localStorage) + "Lanjutkan", ringkasan sebelum kirim; laptop tetap 1 halaman. Gaya bersama `components/ui/wizard-css.ts`
+- v27: `plots.kode`, `plots.munduk_id`, tabel `lahan_petani` (RLS + policy server-only); RPC dashboard kirim `kode`
+- /lahan/baru (tim lapangan, di balik password): pilih subak (+ tambah subak cepat via /api/kawasan/cepat, langsung jadi) → munduk (+ munduk baru) → petani → lahan (luas are, jenis lahan, varietas, patokan) → titik GPS → periksa & simpan; kode otomatis `KODE-MUNDUK-NNN` (lib/kode.ts)
+- Dashboard: kartu "Lahan belum digambar", tombol ✏️ Gambar (peta terbang ke titik kuning, form terisi data lahan, POST /api/plots dengan `lahan_id` → plot diberi kode & munduk, lahan_petani.plot_id terisi); kode petak ditampilkan menggantikan "Petak N"; tombol 📝 Data lahan petani di header & daftar kawasan
+- Baris SGH-MM-001 dari Google Sheet dipindah ke lahan_petani
+
+**Catatan:** tes API membuat 1 lahan uji "TES Claude" (SGH-001); penghapusan menunggu konfirmasi Ichan
+
+**Status berikutnya:** Bagian 2 profil publik subak; pindahkan KML & sertifikat dari /kelola
+
+---
