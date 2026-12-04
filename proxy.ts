@@ -3,6 +3,7 @@ import { NextResponse, type NextRequest } from 'next/server'
 // Gembok sementara untuk demo online (belum ada sistem login).
 // Aktif hanya kalau env DEMO_PASSWORD diisi (di Vercel). Di laptop (tanpa env) tidak aktif.
 // /api/cron dikecualikan karena sudah dilindungi CRON_SECRET.
+// /media/ (aset publik presentasi: video & ilustrasi Journey) dan /vendor/ (jsPDF) juga terbuka.
 export function proxy(request: NextRequest) {
   const password = process.env.DEMO_PASSWORD
   if (!password) return NextResponse.next()
@@ -22,5 +23,5 @@ export function proxy(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ['/((?!api/cron|_next/static|_next/image|favicon.ico).*)'],
+  matcher: ['/((?!api/cron|media/|vendor/|_next/static|_next/image|favicon.ico).*)'],
 }
