@@ -56,6 +56,13 @@ export default function KawasanListClient({ kawasanList, menunggu = 0 }: Props) 
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [theme, setTheme] = useState<'dark' | 'light'>('dark')
+  // Jenis yang sedang dibuka (null = ringkasan per jenis). Disimpan di #hash supaya tombol Kembali browser bekerja.
+  const [grup, setGrup] = useState<string | null>(null)
+  useEffect(() => {
+    const baca = () => { const h = decodeURIComponent(location.hash.slice(1)); setGrup(KELOMPOK.includes(h) ? h : null) }
+    baca(); window.addEventListener('hashchange', baca); return () => window.removeEventListener('hashchange', baca)
+  }, [])
+  const bukaGrup = (g: string | null) => { if (g) location.hash = encodeURIComponent(g); else history.pushState(null, '', location.pathname + location.search); setGrup(g); window.scrollTo({ top: 0, behavior: 'smooth' }) }
   useEffect(() => { try { const t = localStorage.getItem('ssd-theme'); if (t === 'light' || t === 'dark') setTheme(t) } catch {} }, [])
   const toggleTheme = () => { const t = theme === 'dark' ? 'light' : 'dark'; setTheme(t); try { localStorage.setItem('ssd-theme', t) } catch {} }
   const totHa = kawasanList.reduce((a, k) => a + k.plot_area_ha, 0)
@@ -127,29 +134,48 @@ export default function KawasanListClient({ kawasanList, menunggu = 0 }: Props) 
           </div>
 
           <div className="strip" style={{ marginBottom: 16 }}>
-            <div className="chip"><div className="l">Kawasan</div><div className="v">{kawasanList.length}</div><div className="s">subak & kelompok</div></div>
-            <div className="chip"><div className="l">Luas dipetakan</div><div className="v">{nf(totHa)} ha</div><div className="s">{totPetak} petak</div></div>
+            <div className="chip"><div className="l">Total terdaftar</div><div className="v">{kawasanList.length}</div><div className="s">semua jenis</div></div>
+            <div className="chip"><div className="l">Total luas</div><div className="v">{nf(totHa)} ha</div><div className="s">{totPetak} petak</div></div>
             <div className="chip"><div className="l">Kehijauan rata-rata</div><div className="v" style={{ color: hijauLabel(ndviAll)[1] as string }}>{ndviAll != null ? nf(ndviAll, 2) : '–'}</div><div className="s">{hijauLabel(ndviAll)[0]} · citra cerah 60 hari</div></div>
             <div className="chip"><div className="l">Air di sawah</div><div className="v"><span style={{ color: 'var(--w)' }}>{totBasah}</span> / <span style={{ color: 'var(--dry)' }}>{totKering}</span></div><div className="s">tergenang / kering (radar)</div></div>
             <div className="chip"><div className="l">Scan terakhir</div><div className="v">{tgl(scanAll)}</div><div className="s">satelit Sentinel</div></div>
           </div>
 
-          <div className="card" style={{ marginBottom: 18 }}>
-            <h3>Peta kawasan</h3>
-            <PetaBali titik={titik} tinggi={480} hrefPrefix="/kawasan/" zoom />
-            <div className="note">Titik = pusat petak tiap kawasan. Gunakan + / − atau scroll untuk zoom, geser untuk pindah. Ketuk titik untuk membuka dashboard kawasan.</div>
-          </div>
           {kawasanList.length === 0 ? (
             <div className="card mut" style={{ textAlign: 'center', padding: 40 }}>Belum ada kawasan terdaftar. Klik “+ Tambah Kawasan” untuk mulai.</div>
           ) : (
             <div className="lgrid">
               <div>
-                {KELOMPOK.map((g) => {
-                  const daftar = kawasanList.filter((k) => kelompokDari(k.local_term) === g)
-                  if (!daftar.length) return null
+                {grup === null ? (
+                  <div className="ggrid">
+                    {KELOMPOK.map((g) => {
+                      const daftar = kawasanList.filter((k) => kelompokDari(k.local_term) === g)
+                      const ha = daftar.reduce((x, k) => x + k.plot_area_ha, 0)
+                      const petak = daftar.reduce((x, k) => x + k.plot_count, 0)
+                      const kosong = daftar.length === 0
+                      return (
+                        <button key={g} className={`card gk ${kosong ? 'kosong' : ''}`} disabled={kosong} onClick={() => bukaGrup(g)}>
+                          <div className="gn">{g}</div>
+                          {kosong ? <div className="mut" style={{ marginTop: 18 }}>Belum ada yang terdaftar</div> : (
+                            <>
+                              <div className="ga"><b>{daftar.length}</b><span>terdaftar</span></div>
+                              <div className="mut" style={{ fontSize: 13 }}>{nf(ha, 2)} ha · {petak} petak</div>
+                              <div className="ln">Lihat rincian →</div>
+                            </>
+                          )}
+                        </button>
+                      )
+                    })}
+                  </div>
+                ) : (() => {
+                  const daftar = kawasanList.filter((k) => kelompokDari(k.local_term) === grup)
                   return (
-                    <section key={g} style={{ marginBottom: 22 }}>
-                      <h3>{g} <span className="mut" style={{ textTransform: 'none', letterSpacing: 0, fontWeight: 500 }}>· {daftar.length} kawasan · {nf(daftar.reduce((x, k) => x + k.plot_area_ha, 0))} ha</span></h3>
+                    <section>
+                      <div className="row" style={{ marginBottom: 12 }}>
+                        <button className="ghost" onClick={() => bukaGrup(null)}>← Semua jenis</button>
+                        <b style={{ fontSize: 18 }}>{grup}</b>
+                        <span className="mut">· {daftar.length} terdaftar · {nf(daftar.reduce((x, k) => x + k.plot_area_ha, 0), 2)} ha</span>
+                      </div>
                       <div className="kgrid">
                         {daftar.map((k) => {
                   const [hl, hc] = hijauLabel(k.ndvi_rata)
@@ -178,10 +204,15 @@ export default function KawasanListClient({ kawasanList, menunggu = 0 }: Props) 
                       </div>
                     </section>
                   )
-                })}
+                })()}
               </div>
             </div>
           )}
+          <div className="card" style={{ marginTop: 22 }}>
+            <h3>Peta kawasan</h3>
+            <PetaBali titik={titik} tinggi={480} hrefPrefix="/kawasan/" zoom />
+            <div className="note">Titik = pusat petak tiap kawasan. Gunakan + / − atau scroll untuk zoom, geser untuk pindah. Ketuk titik untuk membuka dashboard kawasan.</div>
+          </div>
         </div>
       </main>
 
@@ -277,6 +308,13 @@ const LIST_CSS = `
 .ssd .lw{max-width:1460px;margin:0 auto;padding:16px 22px 40px}
 .ssd a.ghost{text-decoration:none;display:inline-block}
 .ssd .lgrid{display:block}
+.ssd .ggrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:14px}
+.ssd button.gk{text-align:left;cursor:pointer;color:inherit;font:inherit;transition:border-color .2s,transform .2s}
+.ssd button.gk:hover:not(:disabled){border-color:var(--g);transform:translateY(-2px)}
+.ssd button.gk.kosong{opacity:.5;cursor:default}
+.ssd .gk .gn{font-size:13px;text-transform:uppercase;letter-spacing:.08em;color:var(--leaf);font-weight:700}
+.ssd .gk .ga{display:flex;align-items:baseline;gap:8px;margin:10px 0 2px}.ssd .gk .ga b{font-size:40px;line-height:1}.ssd .gk .ga span{color:var(--mut)}
+.ssd .gk .ln{margin-top:12px;font-size:13px;color:var(--g);font-weight:600}
 .ssd .kgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:14px;align-content:start}
 .ssd a.kk{display:block;color:inherit;text-decoration:none;transition:border-color .2s,transform .2s}
 .ssd a.kk:hover{border-color:var(--g);transform:translateY(-2px)}
