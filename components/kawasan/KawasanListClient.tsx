@@ -41,7 +41,10 @@ interface Props {
   menunggu?: number
 }
 
-const LOCAL_TERM_OPTIONS = ['Subak', 'Kelompok Tani', 'Desa', 'Lainnya']
+const LOCAL_TERM_OPTIONS = ['Subak', 'Kelompok Tani', 'Desa', 'Individu', 'Organisasi', 'Lainnya']
+// Pengelompokan kartu di halaman Semua kawasan (05 Des 2026). Jenis di luar daftar masuk "Lainnya".
+const KELOMPOK = ['Subak', 'Kelompok Tani', 'Desa', 'Individu', 'Organisasi', 'Lainnya']
+const kelompokDari = (t: string | null) => { const x = (t ?? '').trim().toLowerCase(); return KELOMPOK.find((g) => g.toLowerCase() === x) ?? 'Lainnya' }
 
 export default function KawasanListClient({ kawasanList, menunggu = 0 }: Props) {
   const router = useRouter()
@@ -135,8 +138,15 @@ export default function KawasanListClient({ kawasanList, menunggu = 0 }: Props) 
             <div className="card mut" style={{ textAlign: 'center', padding: 40 }}>Belum ada kawasan terdaftar. Klik “+ Tambah Kawasan” untuk mulai.</div>
           ) : (
             <div className="lgrid">
-              <div className="kgrid">
-                {kawasanList.map((k) => {
+              <div>
+                {KELOMPOK.map((g) => {
+                  const daftar = kawasanList.filter((k) => kelompokDari(k.local_term) === g)
+                  if (!daftar.length) return null
+                  return (
+                    <section key={g} style={{ marginBottom: 22 }}>
+                      <h3>{g} <span className="mut" style={{ textTransform: 'none', letterSpacing: 0, fontWeight: 500 }}>· {daftar.length} kawasan · {nf(daftar.reduce((x, k) => x + k.plot_area_ha, 0))} ha</span></h3>
+                      <div className="kgrid">
+                        {daftar.map((k) => {
                   const [hl, hc] = hijauLabel(k.ndvi_rata)
                   const tot = (k.tergenang ?? 0) + (k.kering ?? 0)
                   return (
@@ -158,6 +168,10 @@ export default function KawasanListClient({ kawasanList, menunggu = 0 }: Props) 
                       )}
                       <div className="mut" style={{ fontSize: 11, marginTop: 10 }}>🛰 Scan terakhir {tgl(k.scan_terakhir)}</div>
                     </Link>
+                  )
+                })}
+                      </div>
+                    </section>
                   )
                 })}
               </div>

@@ -2547,3 +2547,13 @@ Kalau hasilnya cuma `spatial_ref_sys` yang `rowsecurity=false` → aman, insiden
 **Status berikutnya:** cek di HP; AppTopbar putih (kuota lahan) masih tampil di atas halaman tim.
 
 ---
+
+## [2026-12-05 16:50] — Semua kawasan dikelompokkan per jenis; pilihan jenis ditambah
+
+**Dikerjakan:**
+- `components/kawasan/KawasanListClient.tsx`: kartu dikelompokkan: Subak, Kelompok Tani, Desa, Individu, Organisasi, Lainnya (jenis lain → Lainnya; grup kosong disembunyikan). Dropdown "Tambah Kawasan" ditambah Individu & Organisasi.
+
+**Keputusan/catatan penting:**
+- Akses: halaman tim masih satu gembok bersama (DEMO_PASSWORD/DEMO_USERS) — siapa pun yang punya password melihat SEMUA kawasan. Admin per subak butuh sistem login & peran (belum dibangun).
+
+---
