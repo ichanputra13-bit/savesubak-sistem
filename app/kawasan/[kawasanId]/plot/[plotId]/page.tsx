@@ -12,7 +12,7 @@ export default async function PlotPage({ params }: Props) {
   const { kawasanId, plotId } = await params
   const supabase = createAdminClient()
 
-  const since = new Date(Date.now() - 120 * 864e5).toISOString().slice(0, 10)
+  const since = '2023-01-01' // riwayat penuh untuk grafik (05 Des 2026)
   const [{ data: plot }, { data: names }, { data: kawasan }, { data: siblings }, { data: logs }, { data: fields }, { data: seasons }] = await Promise.all([
     supabase.from('v_plots').select('id, kawasan_id, crop_variety, area_ha, geo_data').eq('id', plotId).eq('kawasan_id', kawasanId).single(),
     supabase.from('plots').select('farmer_name, nama_pemilik, nama_penggarap').eq('id', plotId).maybeSingle(),

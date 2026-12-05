@@ -83,13 +83,34 @@ export default function PlotSimple({ kawasan, plot, logs, fields, seasons }: Pro
   // ── peta ──
   const mapPlots = [{ id: plot.id, label: `Petak ${plot.no}`, rings: rings(plot.geo), color: mapMode === 'hijau' && hv ? hv[1] : 'rgba(255,255,255,0.05)', selected: true }]
 
-  // ── grafik 90 hari ──
-  const from = new Date(+today - 90 * DAY)
-  const CW = 560, CH = 170, pl = 30
-  const xAt = (d: Date) => pl + ((+d - +from) / (+today - +from)) * (CW - pl - 8)
-  const yAt = (v: number) => 10 + (1 - Math.max(0, Math.min(1, v))) * (CH - 60)
-  const pts = clear.filter((l) => day0(l.scan_date) >= from)
+  // ── grafik riwayat (05 Des 2026: dulu 90 hari & awan ≤15% → hampir kosong; kini bisa sampai sejak 2023) ──
+  const [rentang, setRentang] = useState<90 | 365 | 0>(365)
+  const awal = logs.length ? day0(logs[0].scan_date) : new Date(+today - 90 * DAY)
+  const from = rentang === 0 ? awal : new Date(+today - rentang * DAY)
+  const CW = 720, CH = 210, pl = 30, pr = 10
+  const span = Math.max(DAY, +today - +from)
+  const xAt = (d: Date) => pl + ((+d - +from) / span) * (CW - pl - pr)
+  const yAt = (v: number) => 12 + (1 - Math.max(0, Math.min(1, v))) * (CH - 72)
+  const CLEAR_GRAFIK = 40
+  const pts = logs.filter((l) => l.ndvi_score != null && (l.cloud_cover_percent ?? 100) <= CLEAR_GRAFIK && day0(l.scan_date) >= from)
   const sarPts = sar.filter((l) => day0(l.scan_date) >= from)
+  const barW = Math.max(1.5, Math.min(10, ((CW - pl - pr) / Math.max(1, sarPts.length)) * 0.8))
+  const BLN = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des']
+  const ticks: { d: Date; t: string }[] = []
+  {
+    const step = span > 540 * DAY ? 3 : span > 200 * DAY ? 2 : 1
+    const d = new Date(from.getFullYear(), from.getMonth() + 1, 1)
+    while (+d <= +today) {
+      if (d.getMonth() % step === 0) ticks.push({ d: new Date(d), t: step > 1 || span > 200 * DAY ? `${BLN[d.getMonth()]} ${String(d.getFullYear()).slice(2)}` : BLN[d.getMonth()] })
+      d.setMonth(d.getMonth() + 1)
+    }
+  }
+  const musimGrafik = seasons.filter((s) => s.planting_date).map((s) => {
+    const t = day0(s.planting_date as string)
+    const h = s.actual_harvest_date ? day0(s.actual_harvest_date) : s.estimated_harvest_date ? day0(s.estimated_harvest_date) : new Date(+t + umur(s.crop_variety) * DAY)
+    const prod = s.actual_harvest_kg && plot.area > 0 ? s.actual_harvest_kg / 1000 / plot.area : null
+    return { id: s.id, t, h, selesai: !!s.actual_harvest_date, label: `MT ${s.season_number}·${s.season_year}`, prod }
+  }).filter((m) => +m.h >= +from && +m.t <= +today)
 
   // ── foto ──
   const [urls, setUrls] = useState<Record<string, string>>({})
@@ -194,17 +215,26 @@ export default function PlotSimple({ kawasan, plot, logs, fields, seasons }: Pro
 
         {/* Grafik */}
         <div className="card">
-          <h3>Riwayat 3 bulan</h3>
-          <svg viewBox={`0 0 ${CW} ${CH}`} width="100%" style={{ display: 'block' }}>
-            {[0, 0.5, 1].map((v) => <g key={v}><line x1={pl} x2={CW - 8} y1={yAt(v)} y2={yAt(v)} stroke="var(--line)" /><text x={2} y={yAt(v) + 4} fontSize="10" fill="var(--mut)">{nf(v, 1)}</text></g>)}
-            <polyline points={pts.map((l) => `${xAt(day0(l.scan_date))},${yAt(l.ndvi_score as number)}`).join(' ')} fill="none" stroke="#8bc34a" strokeWidth={2.5} />
-            {pts.map((l) => <circle key={l.scan_date} cx={xAt(day0(l.scan_date))} cy={yAt(l.ndvi_score as number)} r={4} fill="#8bc34a"><title>{`${fmt(day0(l.scan_date))} · kehijauan ${nf(l.ndvi_score as number, 2)}`}</title></circle>)}
-            <text x={pl} y={CH - 34} fontSize="10" fill="var(--mut)">Air (radar)</text>
-            {sarPts.map((l) => <rect key={'s' + l.scan_date} x={xAt(day0(l.scan_date)) - 5} y={CH - 28} width={10} height={12} rx={2} fill={(l.sar_flood_index as number) > WET ? '#3fb6d3' : '#c9a46a'}><title>{`${fmt(day0(l.scan_date))} · ${(l.sar_flood_index as number) > WET ? 'tergenang' : 'kering'}`}</title></rect>)}
-            {[0, 30, 60, 90].map((dd) => { const d = new Date(+from + dd * DAY); return <text key={dd} x={xAt(d)} y={CH - 4} fontSize="10" fill="var(--mut)" textAnchor="middle">{d.toLocaleDateString('id-ID', { day: 'numeric', month: 'short' })}</text> })}
+          <div className="row" style={{ justifyContent: 'space-between' }}>
+            <h3 style={{ margin: 0 }}>Riwayat satelit</h3>
+            <div className="tabs">{([[90, '3 bulan'], [365, '1 tahun'], [0, 'Semua']] as const).map(([v, t]) => <button key={v} className={rentang === v ? 'on' : ''} onClick={() => setRentang(v)}>{t}</button>)}</div>
+          </div>
+          <svg viewBox={`0 0 ${CW} ${CH}`} width="100%" style={{ display: 'block', marginTop: 8 }}>
+            {musimGrafik.map((m) => { const x1 = Math.max(pl, xAt(m.t)), x2 = Math.min(CW - pr, xAt(m.h)); return x2 > x1 && <g key={m.id}>
+              <rect x={x1} y={10} width={x2 - x1} height={CH - 70} fill="#8bc34a" opacity={0.1} />
+              <text x={x1 + 4} y={22} fontSize="10" fill="#8bc34a">{m.label}</text>
+              {m.selesai && <text x={x2 - 3} y={CH - 64} fontSize="10" fill="#e0b454" textAnchor="end">{m.prod != null ? `panen ${nf(m.prod)} t/ha` : 'panen'}</text>}
+            </g> })}
+            {[0, 0.5, 1].map((v) => <g key={v}><line x1={pl} x2={CW - pr} y1={yAt(v)} y2={yAt(v)} stroke="var(--line)" /><text x={2} y={yAt(v) + 4} fontSize="10" fill="var(--mut)">{nf(v, 1)}</text></g>)}
+            <polyline points={pts.map((l) => `${xAt(day0(l.scan_date))},${yAt(l.ndvi_score as number)}`).join(' ')} fill="none" stroke="#8bc34a" strokeWidth={2} />
+            {pts.map((l) => <circle key={l.scan_date} cx={xAt(day0(l.scan_date))} cy={yAt(l.ndvi_score as number)} r={pts.length > 60 ? 2.5 : 3.5} fill="#8bc34a"><title>{`${fmt(day0(l.scan_date))} · kehijauan ${nf(l.ndvi_score as number, 2)} · awan ${Math.round(l.cloud_cover_percent ?? 0)}%`}</title></circle>)}
+            <text x={pl} y={CH - 40} fontSize="10" fill="var(--mut)">Air (radar)</text>
+            {sarPts.map((l) => <rect key={'s' + l.scan_date} x={xAt(day0(l.scan_date)) - barW / 2} y={CH - 34} width={barW} height={12} rx={1} fill={(l.sar_flood_index as number) > WET ? '#3fb6d3' : '#c9a46a'}><title>{`${fmt(day0(l.scan_date))} · ${(l.sar_flood_index as number) > WET ? 'tergenang' : 'kering'}`}</title></rect>)}
+            {ticks.map((k) => <text key={+k.d} x={xAt(k.d)} y={CH - 6} fontSize="10" fill="var(--mut)" textAnchor="middle">{k.t}</text>)}
           </svg>
-          <div className="row note"><span><span className="dot" style={{ background: '#8bc34a' }} />Kehijauan (citra cerah)</span><span><span className="dot" style={{ background: '#3fb6d3' }} />Tergenang</span><span><span className="dot" style={{ background: '#c9a46a' }} />Kering</span></div>
-          {pts.length === 0 && <div className="note">Belum ada citra cerah 3 bulan terakhir (tertutup awan). Status air tetap terpantau lewat radar.</div>}
+          <div className="row note"><span><span className="dot" style={{ background: '#8bc34a' }} />Kehijauan (citra cerah, awan ≤ 40%)</span><span><span className="dot" style={{ background: '#3fb6d3' }} />Tergenang</span><span><span className="dot" style={{ background: '#c9a46a' }} />Kering</span><span><span className="dot" style={{ background: 'rgba(139,195,74,.35)' }} />Musim tanam</span></div>
+          <div className="note">{pts.length} citra cerah · {sarPts.length} data radar{logs.length ? ` · data sejak ${fmt(awal)}` : ''}</div>
+          {pts.length === 0 && <div className="note">Belum ada citra cerah pada rentang ini (tertutup awan). Status air tetap terpantau lewat radar.</div>}
         </div>
 
         {err && <div className="card" style={{ borderColor: 'var(--red)', color: 'var(--red)' }}>{err}</div>}

@@ -2525,3 +2525,13 @@ Kalau hasilnya cuma `spatial_ref_sys` yang `rowsecurity=false` → aman, insiden
 **Status berikutnya:** grafik "Riwayat 3 bulan" di halaman petak masih hampir kosong padahal data sejak 2023 ada — perbaiki agar menampilkan riwayat panjang. Fitur Lacak Beras belum ada.
 
 ---
+
+## [2026-12-05 14:15] — Grafik halaman petak: riwayat panjang sejak 2023
+
+**Dikerjakan:**
+- `components/plots/PlotSimple.tsx` (302 → 332 baris): kartu "Riwayat 3 bulan" diganti "Riwayat satelit" dengan pilihan 3 bulan / 1 tahun (bawaan) / Semua. Ambang awan grafik 15% → 40% (kondisi "sekarang" tetap 15%). Musim tanam diberi blok warna + label MT dan hasil panen t/ha. Batang radar menyesuaikan lebar, label bulan otomatis, keterangan jumlah citra & tanggal data pertama.
+- `app/kawasan/[kawasanId]/plot/[plotId]/page.tsx`: ambil satellite_logs sejak 2023 (dulu 120 hari).
+
+**Status berikutnya:** cek tampilan di HP; pertimbangkan grafik serupa di dashboard kawasan.
+
+---
