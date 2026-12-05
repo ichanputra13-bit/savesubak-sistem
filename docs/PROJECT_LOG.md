@@ -2484,3 +2484,18 @@ Kalau hasilnya cuma `spatial_ref_sys` yang `rowsecurity=false` → aman, insiden
 **Status berikutnya:** tombol ✏️ Isi profil (menunggu jawaban), menu "Subak Mitra"/"Masuk" di savesubak.org (menunggu akses repo adik ipar).
 
 ---
+
+## [2026-12-05 11:00] — savesubak.org Tahap 1 (fork + pratinjau)
+
+**Dikerjakan:**
+- Repo web adik ipar di-fork ke ichanputra13-bit/Save-Subak; aplikasi Claude & Vercel di GitHub Ichan diberi akses ke repo itu
+- Branch `tahap1-s10`: menu Subak Mitra (→ sistem.savesubak.org/profil) + tombol Masuk; beranda hero video sawah (font Anton/Lora/Poppins); kalkulator kontribusi lama diganti komponen RiceMap (slider kg/bulan, peta Bali #s5 dengan titik 0,5 ha yang menyala, pembanding lapangan bola/subak, Pesan beras → WA 0822 4111 1011, Lihat sawahnya, Bagikan → gambar 1080×1350); /ichan = salinan halaman kartu nama (QR lama tetap ke Netlify)
+- Proyek Vercel pratinjau `savesubak-web-pratinjau` (tim ichan6) → https://savesubak-web-pratinjau.vercel.app (env Supabase berisi nilai contoh; halaman Contributors tanpa data di pratinjau)
+
+**Keputusan/catatan penting:**
+- Push git ke branch ter-BLOCK di Vercel Hobby (author commit bukan anggota tim) → deploy dipicu manual lewat API
+- Setelah Ichan setuju: Pull Request dari fork ke achfaisal/Save-Subak, adik ipar cukup Merge
+
+**Status berikutnya:** Ichan review pratinjau → PR; Tahap 2 (About Us: Journey/Traceability; Organic; Products/varietas).
+
+---
