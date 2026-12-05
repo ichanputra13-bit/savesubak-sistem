@@ -27,6 +27,14 @@ export function proxy(request: NextRequest) {
       }
     } catch {}
   }
+  // Hanya buka halaman (navigasi dokumen) yang memunculkan kotak password. Permintaan latar belakang
+  // (prefetch link, ikon, manifest) cukup ditolak diam-diam, supaya pengunjung halaman publik /profil
+  // tidak tiba-tiba dimintai password. (05 Des 2026)
+  const dest = request.headers.get('sec-fetch-dest')
+  const prefetch = request.headers.get('next-router-prefetch') || request.headers.get('purpose') === 'prefetch' || request.headers.get('rsc')
+  if ((dest && dest !== 'document') || prefetch) {
+    return new NextResponse(null, { status: 401 })
+  }
   return new NextResponse('Masukkan password demo Save Subak.', {
     status: 401,
     headers: { 'WWW-Authenticate': 'Basic realm="Save Subak", charset="UTF-8"' },

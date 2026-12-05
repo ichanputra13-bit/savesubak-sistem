@@ -38,7 +38,7 @@ export default async function SubakMitra() {
           <Link className="pill isi" href="/daftar">{T('daftarkan')}</Link>
         </div>
       </section>
-      <footer>© Save Subak · <Link href="/kawasan">{T('masukTim')}</Link></footer>
+      <footer>© Save Subak · <a href="/kawasan">{T('masukTim')}</a></footer>
     </div>
   )
 }

@@ -2499,3 +2499,13 @@ Kalau hasilnya cuma `spatial_ref_sys` yang `rowsecurity=false` → aman, insiden
 **Status berikutnya:** Ichan review pratinjau → PR; Tahap 2 (About Us: Journey/Traceability; Organic; Products/varietas).
 
 ---
+
+## [2026-12-05 13:10] — Perbaikan: halaman publik /profil tidak lagi memunculkan kotak password
+
+**Dikerjakan:**
+- Penyebab: tombol "Masuk" dan tautan "Masuk tim" di /profil memakai Next `<Link>` yang memuat /kawasan di latar belakang (prefetch). /kawasan dikunci Basic Auth, jadi browser memunculkan kotak password ke pengunjung umum.
+- `components/profil/SiteHeader.tsx`, `app/profil/page.tsx`, `app/profil/k/[kab]/page.tsx`: tautan ke /kawasan diganti `<a>` biasa (tanpa prefetch).
+- `proxy.ts`: kotak password hanya dimunculkan untuk buka halaman (sec-fetch-dest=document). Permintaan latar belakang (prefetch, ikon, manifest) ditolak 401 tanpa kotak.
+
+**Keputusan/catatan penting:**
+- Tim tetap masuk seperti biasa lewat tombol Masuk (kotak password muncul saat halaman /kawasan dibuka).

@@ -33,7 +33,7 @@ export default function SiteHeader({ lang, tema: temaAwal = null, aktif = 'mitra
           <button className={lang === 'en' ? 'on' : ''} onClick={() => gantiBahasa('en')}>EN</button>
         </span>
         <button className="tema" onClick={gantiTema} aria-label={tema === 'dark' ? 'Mode terang' : 'Mode gelap'}>{tema === 'dark' ? '☀︎' : '☾'}</button>
-        <Link href="/kawasan" className="masuk">{tr(lang, 'masuk')}</Link>
+        <a href="/kawasan" className="masuk">{tr(lang, 'masuk')}</a>
       </nav>
     </header>
   )
