@@ -26,7 +26,7 @@ export default function AppTopbar({ usedAreaHa, maxAreaHa }: Props) {
   return (
     <header className="w-full bg-white border-b border-gray-200 px-6 py-2 flex items-center justify-between shadow-sm z-50 relative">
       <div className="flex items-center gap-6">
-        <Link href="/" className="flex items-center gap-2.5">
+        <Link href="/kawasan" className="flex items-center gap-2.5">
           <Image src="/logo-save-subak.png" alt="Save Subak" width={38} height={38} className="object-contain" unoptimized />
           <span className="flex flex-col leading-tight">
             <span className="text-[15px] font-extrabold text-green-800 tracking-wide">Save Subak Sistem</span>

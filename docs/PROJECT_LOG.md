@@ -2509,3 +2509,19 @@ Kalau hasilnya cuma `spatial_ref_sys` yang `rowsecurity=false` → aman, insiden
 
 **Keputusan/catatan penting:**
 - Tim tetap masuk seperti biasa lewat tombol Masuk (kotak password muncul saat halaman /kawasan dibuka).
+
+## [2026-12-05 14:00] — Halaman depan publik sistem.savesubak.org (gaya savesubak.org)
+
+**Dikerjakan:**
+- `app/page.tsx` (351 → 209 baris): halaman depan lama AgriMRV (putih, terkunci password) diganti halaman publik hitam-hijau: judul "Sawah dipantau, beras bisa dilacak", angka langsung dari database (kawasan, ha, petak, jumlah data satelit; cache 1 jam), 3 kartu (Subak Mitra, Lacak Beras "segera", Daftarkan Subak), 6 fitur bergambar (satelit, grafik riwayat sejak 2023, picu satelit, data petani & panen, profil publik, daftar & surat), "Segera hadir" (lacak beras, karbon). Dua bahasa (cookie ss-bahasa).
+- Gambar di `public/media/beranda/` dari tangkapan layar sistem; nama petani disamarkan. Grafik riwayat NDVI Petak 1 Sri Galih dibuat dari data asli `satellite_logs` (Jun 2024–Nov 2026).
+- `proxy.ts`: path "/" dikecualikan dari password.
+- `components/layout/AppTopbar.tsx`: logo aplikasi tim kini ke /kawasan (bukan ke halaman depan publik).
+
+**Keputusan/catatan penting:**
+- Angka depan menghitung SEMUA kawasan (termasuk Regenerative/Astungkara Way), bukan hanya yang profil publik.
+- Checkpoint: tag `backup-before-beranda-publik-2026-12-05`.
+
+**Status berikutnya:** grafik "Riwayat 3 bulan" di halaman petak masih hampir kosong padahal data sejak 2023 ada — perbaiki agar menampilkan riwayat panjang. Fitur Lacak Beras belum ada.
+
+---

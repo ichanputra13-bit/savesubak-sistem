@@ -1,351 +1,209 @@
-import Image from 'next/image'
-import Link from 'next/link'
-import { ArrowRight, CheckCircle, BarChart3, Globe, ShieldCheck, Satellite, MapPin, Radio, Leaf } from 'lucide-react'
+import type { Metadata } from 'next'
+import { unstable_cache } from 'next/cache'
+import { Anton, Lora, Poppins } from 'next/font/google'
+import { createAdminClient } from '@/lib/supabase/admin'
+import { DASHBOARD_TAG } from '@/lib/dashboard-cache'
+import { pilihanTampil } from '@/lib/pilihan-tampil'
+import { PROFIL_CSS } from '@/components/profil/profil-css'
+import SiteHeader from '@/components/profil/SiteHeader'
 
-export default function Home() {
+// Halaman depan PUBLIK sistem.savesubak.org (05 Des 2026) — gaya savesubak.org (hitam-hijau).
+// Angka diambil langsung dari database (ringkasan saja, tanpa data pribadi petani).
+const anton = Anton({ subsets: ['latin'], weight: '400', variable: '--f-anton', display: 'swap' })
+const lora = Lora({ subsets: ['latin'], style: ['normal', 'italic'], variable: '--f-lora', display: 'swap' })
+const poppins = Poppins({ subsets: ['latin'], weight: ['400', '500', '600', '700'], variable: '--f-pop', display: 'swap' })
+
+export const metadata: Metadata = {
+  title: 'Sistem Save Subak — sawah dipantau satelit, beras bisa dilacak',
+  description: 'Sistem Save Subak memantau sawah subak di Bali lewat satelit: kehijauan, air, fase tanam, dan riwayat panen setiap petak.',
+}
+export const dynamic = 'force-dynamic'
+
+const ambilAngka = unstable_cache(
+  async () => {
+    const db = createAdminClient()
+    const [kw, pt, sl] = await Promise.all([
+      db.from('kawasan').select('id', { count: 'exact', head: true }),
+      db.from('plots').select('area_ha').eq('is_deleted', false),
+      db.from('satellite_logs').select('id', { count: 'exact', head: true }),
+    ])
+    const petak = pt.data ?? []
+    return {
+      kawasan: kw.count ?? 0,
+      petak: petak.length,
+      ha: petak.reduce((a, p) => a + Number(p.area_ha ?? 0), 0),
+      citra: sl.count ?? 0,
+    }
+  },
+  ['beranda-angka-v1'],
+  { revalidate: 3600, tags: [DASHBOARD_TAG] },
+)
+
+const T = {
+  id: {
+    judul1: 'Sawah dipantau,', judul2: 'beras bisa ', judul3: 'dilacak',
+    lead: 'Sistem Save Subak memantau sawah subak di Bali lewat satelit, dari petak sampai piring Anda.',
+    nSubak: 'subak & kelompok tani', nHa: 'ha sawah dipetakan', nPetak: 'petak dipantau satelit',
+    mitra: 'Subak Mitra', mitraSub: 'Profil, peta, cerita & foto setiap subak.', mitraBtn: 'Lihat Subak Mitra →',
+    lacak: 'Lacak Beras', segera: 'segera', lacakSub: 'Masukkan kode karung, lihat petak asalnya.', kode: 'Kode karung…', lacakBtn: 'Lacak',
+    daftar: 'Daftarkan Subak', daftarSub: 'Formulir online, gratis, tanpa biaya.', daftarBtn: 'Daftar sekarang →',
+    eyebrow: 'Di dalam sistem', judulFitur: 'Apa yang kami pantau setiap hari',
+    f1: ['Setiap petak dipantau dari satelit', 'Batas setiap petak digambar di atas citra satelit. Sistem membaca kehijauan tanaman, fase tumbuh, dan kondisi air sawah secara otomatis.',
+      ['Kehijauan tanaman (NDVI) dari satelit Sentinel-2', 'Sawah tergenang atau kering dibaca radar, tembus awan musim hujan', 'Fase tanam: vegetatif, generatif, pematangan', 'Deteksi bekas bakar jerami']],
+    g: ['Riwayat setiap petak, sejak 2023', 'Setiap petak punya catatan satelit ratusan kali sejak Juli 2023, dari citra optik (Sentinel-2) dan radar (Sentinel-1). Musim tanam, puncak hijau, dan panen terlihat jelas dalam satu grafik.'],
+    citra: 'data satelit tersimpan', revisit: 'satelit optik lewat lagi', revisitB: '5 hari', awan: 'Tembus awan', awanSub: 'radar tetap membaca air saat musim hujan',
+    f3: ['Picu satelit kapan saja', 'Tidak perlu menunggu laporan bulanan. Satu tombol Scan semua petak langsung meminta citra satelit terbaru untuk seluruh kawasan, lalu dashboard diperbarui otomatis.',
+      ['Citra optik & radar terbaru dalam hitungan menit', 'Scan otomatis terjadwal setiap hari', 'Cuaca, curah hujan, angin & prakiraan 3 hari', 'Neraca air 7 hari, sasih, wuku & hari suci Bali']],
+    f4: ['Data petani & hasil panen', 'Setiap petak tercatat pemilik, luas, varietas, dan produktivitasnya. Sistem memberi saran otomatis untuk pekaseh.',
+      ['Produktivitas per petak (t/ha) dan perkiraan panen', 'Pola pengairan hemat air (AWD) dan perkiraan emisi yang dihindari', 'Saran otomatis dari satelit, radar, cuaca & kalender', 'Data pribadi petani tidak ditampilkan ke publik']],
+    f5: ['Profil subak untuk publik', 'Setiap subak mitra punya halaman sendiri yang bisa dibuka siapa saja: cerita, peta, foto, dan data lahan.',
+      ['Dua bahasa otomatis (Indonesia & Inggris)', 'Mode gelap & terang', 'Dikelompokkan per kabupaten']],
+    f6: ['Daftar online & surat resmi', 'Subak baru mendaftar lewat formulir online. Setelah disetujui, surat keikutsertaan dengan kop Save Subak dan kode QR langsung siap dicetak.',
+      ['Formulir bertahap, bisa dari HP', 'Persetujuan oleh admin sebelum tampil', 'Surat 1 halaman A4, siap tanda tangan']],
+    segeraHadir: 'Segera hadir',
+    s1: ['Lacak beras', 'Dari karung ke petak', 'Setiap karung punya kode. Pindai, lalu lihat petak, petani, dan tanggal panennya.'],
+    s2: ['Karbon', 'Laporan pengurangan emisi', 'Catatan pengairan hemat air (AWD) dari satelit sebagai dasar kredit karbon subak.'],
+    masukTim: 'Masuk tim',
+  },
+  en: {
+    judul1: 'Fields monitored,', judul2: 'rice you can ', judul3: 'trace',
+    lead: 'The Save Subak system monitors subak rice fields in Bali by satellite, from the plot to your plate.',
+    nSubak: 'subaks & farmer groups', nHa: 'ha of fields mapped', nPetak: 'plots monitored by satellite',
+    mitra: 'Partner Subaks', mitraSub: 'Profile, map, story & photos of every subak.', mitraBtn: 'See partner subaks →',
+    lacak: 'Trace Rice', segera: 'soon', lacakSub: 'Enter the sack code, see the plot it came from.', kode: 'Sack code…', lacakBtn: 'Trace',
+    daftar: 'Register a Subak', daftarSub: 'Online form, free of charge.', daftarBtn: 'Register now →',
+    eyebrow: 'Inside the system', judulFitur: 'What we monitor every day',
+    f1: ['Every plot watched from space', 'Each plot boundary is drawn on satellite imagery. The system reads crop greenness, growth stage and field water automatically.',
+      ['Crop greenness (NDVI) from Sentinel-2', 'Flooded or dry fields read by radar, even through rainy-season clouds', 'Growth stage: vegetative, reproductive, ripening', 'Straw-burning detection']],
+    g: ['Every plot\'s history, since 2023', 'Each plot has hundreds of satellite readings since July 2023, from optical (Sentinel-2) and radar (Sentinel-1) imagery. Planting, peak green and harvest show clearly in one chart.'],
+    citra: 'satellite readings stored', revisit: 'optical satellite revisit', revisitB: '5 days', awan: 'Through clouds', awanSub: 'radar still reads water in the rainy season',
+    f3: ['Trigger the satellite any time', 'No waiting for monthly reports. One Scan all plots button requests the latest satellite imagery for the whole area, and the dashboard updates itself.',
+      ['Latest optical & radar imagery within minutes', 'Automatic daily scans', 'Weather, rainfall, wind & 3-day forecast', '7-day water balance, Balinese calendar & holy days']],
+    f4: ['Farmers & harvest records', 'Every plot records its owner, area, variety and yield. The system gives automatic suggestions to the pekaseh.',
+      ['Yield per plot (t/ha) and harvest estimate', 'Water-saving irrigation (AWD) and estimated emissions avoided', 'Suggestions from satellite, radar, weather & calendar', 'Farmers\' personal data is never public']],
+    f5: ['Public subak profiles', 'Every partner subak has its own page anyone can open: story, map, photos and field data.',
+      ['Automatic Indonesian & English', 'Dark & light mode', 'Grouped by regency']],
+    f6: ['Online registration & official letter', 'New subaks register online. Once approved, a participation letter with the Save Subak letterhead and QR code is ready to print.',
+      ['Step-by-step form, works on phones', 'Admin approval before going public', 'One-page A4 letter, ready to sign']],
+    segeraHadir: 'Coming soon',
+    s1: ['Trace rice', 'From sack to plot', 'Every sack has a code. Scan it to see the plot, the farmer and the harvest date.'],
+    s2: ['Carbon', 'Emission reduction reports', 'Satellite records of water-saving irrigation (AWD) as the basis for subak carbon credits.'],
+    masukTim: 'Team sign in',
+  },
+}
+
+const CSS = `
+.ld{position:relative;background:#000;color:#f4f4f0;font-family:var(--f-pop),sans-serif}
+.ld .pp{background:transparent}.ld .hdr{position:absolute;top:0;left:0;right:0;z-index:5}
+.ld .anton{font-family:var(--f-anton),sans-serif;text-transform:uppercase;font-weight:400;letter-spacing:.3px}
+.ld .lora{font-family:var(--f-lora),serif}
+.ld .hero{position:relative;min-height:70vh;display:flex;align-items:center;justify-content:center;text-align:center;padding:130px 20px 60px;background:url(/media/beranda/hero.jpg) center/cover}
+.ld .hero:after{content:"";position:absolute;inset:0;background:linear-gradient(#000a,#0007 60%,#000)}
+.ld .hero>div{position:relative;z-index:1;max-width:1000px}
+.ld .hero h1{font-size:clamp(46px,8vw,104px);line-height:1}.ld .hero h1 span{color:#5db26f}
+.ld .hero p{font-size:clamp(16px,2vw,20px);color:#e6e6e0;margin-top:16px}
+.ld .angka{display:flex;justify-content:center;flex-wrap:wrap;gap:20px 90px;padding:34px 20px 8px;text-align:center}
+.ld .angka b{font-family:var(--f-anton);font-weight:400;font-size:clamp(44px,6vw,64px);color:#5db26f}
+.ld .angka span{display:block;font-family:var(--f-lora),serif;color:#bbb}
+.ld .kartu{display:grid;grid-template-columns:repeat(3,1fr);gap:20px;max-width:1120px;margin:0 auto;padding:24px 20px 70px}
+.ld .kartu>div,.ld .kartu>a{border:1px solid #2a2a28;border-radius:16px;padding:22px;background:#0f0f0e;color:inherit;text-decoration:none;display:block}
+.ld .kartu>a:hover{border-color:#5db26f}
+.ld .kartu h3{font-family:var(--f-anton);font-weight:400;font-size:28px}
+.ld .kartu p{font-family:var(--f-lora),serif;color:#bbb;margin:4px 0 14px}
+.ld .kartu .ln{color:#5db26f;font-size:14px;font-weight:600}
+.ld .q{display:flex;border:1px solid #333;border-radius:8px;overflow:hidden;font-size:13px;opacity:.7}.ld .q span{flex:1;padding:9px;color:#777}.ld .q em{background:#5db26f;color:#08150b;padding:9px 14px;font-style:normal;font-weight:600}
+.ld .soon{font-family:var(--f-pop);font-size:11px;background:#2a2a28;color:#ccc;border-radius:99px;padding:2px 9px;margin-left:8px;vertical-align:middle;text-transform:none}
+.ld .jf{text-align:center;padding:30px 20px 6px}.ld .jf p{color:#5db26f;font-size:13px;letter-spacing:3px;font-weight:600;text-transform:uppercase}.ld .jf h2{font-size:clamp(34px,5vw,54px);margin-top:6px}
+.ld .f{display:grid;grid-template-columns:1.35fr 1fr;gap:56px;align-items:center;max-width:1300px;margin:0 auto;padding:56px 24px}
+.ld .f.r{grid-template-columns:1fr 1.35fr}.ld .f.r .shot{order:2}
+.ld .shot{border-radius:14px;overflow:hidden;border:1px solid #2a2a28;box-shadow:0 30px 60px -20px #5db26f33}.ld .shot img{display:block;width:100%;height:auto}
+.ld .no{font-family:var(--f-anton);color:#5db26f;font-size:20px}
+.ld .f h3,.ld .gr h3{font-family:var(--f-anton);font-weight:400;font-size:clamp(30px,3.6vw,42px);line-height:1.05;text-transform:uppercase;margin:6px 0 12px}
+.ld .f p,.ld .gr p{font-family:var(--f-lora),serif;color:#cfcfc8;font-size:17px;line-height:1.6}
+.ld .f ul{list-style:none;margin:16px 0 0;padding:0}.ld .f li{padding:8px 0 8px 26px;position:relative;font-size:15px;color:#e6e6e0;border-top:1px solid #1d1d1b}
+.ld .f li:before{content:"✓";position:absolute;left:0;color:#5db26f;font-weight:700}
+.ld .gr{max-width:1300px;margin:0 auto;padding:56px 24px;text-align:center}.ld .gr p{max-width:820px;margin:0 auto 26px}
+.ld .tiga{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;margin-top:24px}.ld .tiga div{border:1px solid #2a2a28;border-radius:14px;padding:18px}
+.ld .tiga b{font-family:var(--f-anton);font-weight:400;font-size:34px;color:#5db26f}.ld .tiga span{display:block;color:#bbb;font-family:var(--f-lora),serif}
+.ld .sg{display:grid;grid-template-columns:1fr 1fr;gap:20px;max-width:1120px;margin:0 auto;padding:20px 20px 90px}
+.ld .sg div{border:1px dashed #3a3a37;border-radius:16px;padding:24px}.ld .sg small{color:#5db26f;letter-spacing:2px;font-size:12px;font-weight:600;text-transform:uppercase}
+.ld .sg h4{font-family:var(--f-anton);font-weight:400;font-size:26px;margin:4px 0}.ld .sg p{font-family:var(--f-lora),serif;color:#aaa}
+.ld footer{text-align:center;padding:30px;color:#777;border-top:1px solid #1d1d1b;font-size:13px}.ld footer a{color:#aaa}
+@media(max-width:860px){.ld .kartu,.ld .sg,.ld .tiga{grid-template-columns:1fr}.ld .f,.ld .f.r{grid-template-columns:1fr;gap:22px;padding:36px 18px}.ld .f.r .shot{order:0}}
+`
+
+function Fitur({ no, d, img, kanan }: { no: string; d: (string | string[])[]; img: string; kanan?: boolean }) {
+  const [judul, isi, poin] = d as [string, string, string[]]
   return (
-    <div className="min-h-screen bg-[#F9FAFB] flex flex-col" style={{ fontFamily: 'Montserrat, sans-serif' }}>
+    <section className={`f ${kanan ? 'r' : ''}`}>
+      <div className="shot"><img src={img} alt={judul} loading="lazy" /></div>
+      <div>
+        <div className="no">{no}</div>
+        <h3>{judul}</h3>
+        <p>{isi}</p>
+        <ul>{poin.map((x) => <li key={x}>{x}</li>)}</ul>
+      </div>
+    </section>
+  )
+}
 
-      {/* HEADER NAV */}
-      <header className="sticky top-0 w-full z-50 bg-white/90 backdrop-blur-md border-b border-slate-200 px-6 md:px-12 py-3 flex items-center justify-between shadow-sm">
-        <div className="flex items-center gap-4">
-          <Link href="/" className="flex items-center gap-2 shrink-0">
-            <Image src="/logo-save-subak.png" alt="Save Subak Sistem" width={130} height={42} className="object-contain" priority unoptimized />
-          </Link>
-          <a href="https://www.savesubak.org" target="_blank" rel="noopener noreferrer"
-            className="hidden md:flex items-center gap-1.5 text-slate-400 hover:text-slate-600 transition-colors ml-2">
-            <Image src="/logo-save-subak.png" alt="Save Subak" width={20} height={20} className="rounded-sm object-contain" />
-            <span className="text-[11px] leading-none font-medium">Powered by Save Subak</span>
-          </a>
+export default async function Beranda() {
+  const [{ lang }, n] = await Promise.all([pilihanTampil(), ambilAngka().catch(() => null)])
+  const t = T[lang === 'en' ? 'en' : 'id']
+  const loc = lang === 'en' ? 'en-US' : 'id-ID'
+  const fmt = (v: number) => v.toLocaleString(loc, { maximumFractionDigits: 0 })
+  return (
+    <div className={`ld ${anton.variable} ${lora.variable} ${poppins.variable}`}>
+      <style>{PROFIL_CSS + CSS}</style>
+      <div className="pp hdr" data-theme="dark"><SiteHeader lang={lang} tema="dark" aktif="none" terang /></div>
+
+      <section className="hero"><div>
+        <h1 className="anton">{t.judul1}<br />{t.judul2}<span>{t.judul3}</span></h1>
+        <p className="lora">{t.lead}</p>
+      </div></section>
+
+      {n && (
+        <div className="angka">
+          <div><b>{fmt(n.kawasan)}</b><span>{t.nSubak}</span></div>
+          <div><b>{fmt(n.ha)}</b><span>{t.nHa}</span></div>
+          <div><b>{fmt(n.petak)}</b><span>{t.nPetak}</span></div>
         </div>
-        <nav className="hidden md:flex items-center gap-8 font-semibold text-slate-600 text-sm">
-          <Link href="#fitur" className="hover:text-[#3C7A3F] transition">Platform</Link>
-          <Link href="#karbon" className="hover:text-[#3C7A3F] transition">Estimasi Karbon</Link>
-          <Link href="/docs" className="hover:text-[#3C7A3F] transition">Bantuan</Link>
-        </nav>
-        <div className="flex items-center gap-3">
-          <Link href="/kawasan" className="text-[#0E2B22] font-semibold hover:text-[#3C7A3F] transition px-2 text-sm">Log In</Link>
-          <Link href="/register" className="bg-[#0E2B22] text-white px-5 py-2.5 rounded-lg font-semibold shadow-sm hover:bg-[#1a4035] transition text-sm">
-            Jadwalkan Demo
-          </Link>
+      )}
+
+      <div className="kartu">
+        <a href="/profil"><h3>{t.mitra}</h3><p>{t.mitraSub}</p><span className="ln">{t.mitraBtn}</span></a>
+        <div><h3>{t.lacak}<span className="soon">{t.segera}</span></h3><p>{t.lacakSub}</p><div className="q"><span>{t.kode}</span><em>{t.lacakBtn}</em></div></div>
+        <a href="/daftar"><h3>{t.daftar}</h3><p>{t.daftarSub}</p><span className="ln">{t.daftarBtn}</span></a>
+      </div>
+
+      <div className="jf"><p>{t.eyebrow}</p><h2 className="anton">{t.judulFitur}</h2></div>
+
+      <Fitur no="01" d={t.f1} img="/media/beranda/satelit.jpg" />
+
+      <section className="gr">
+        <div className="no">02</div>
+        <h3>{t.g[0]}</h3>
+        <p>{t.g[1]}</p>
+        <div className="shot"><img src={lang === 'en' ? '/media/beranda/grafik-en.jpg' : '/media/beranda/grafik.jpg'} alt={t.g[0]} loading="lazy" /></div>
+        <div className="tiga">
+          <div><b>{n ? `${fmt(Math.floor(n.citra / 1000) * 1000)}+` : '17.000+'}</b><span>{t.citra}</span></div>
+          <div><b>{t.revisitB}</b><span>{t.revisit}</span></div>
+          <div><b>{t.awan}</b><span>{t.awanSub}</span></div>
         </div>
-      </header>
+      </section>
 
-      <main className="flex-1">
+      <Fitur no="03" d={t.f3} img="/media/beranda/picu.jpg" kanan />
+      <Fitur no="04" d={t.f4} img="/media/beranda/petani.jpg" />
+      <Fitur no="05" d={t.f5} img="/media/beranda/profil.jpg" kanan />
+      <Fitur no="06" d={t.f6} img="/media/beranda/surat.jpg" />
 
-        {/* ═══════════════════════════════════════════
-            HERO — Full bleed satellite image
-        ═══════════════════════════════════════════ */}
-        <section className="relative w-full min-h-[92vh] flex flex-col items-center justify-center text-center overflow-hidden">
-          <div className="absolute inset-0 z-0">
-            <Image src="/images/sinagri_hero.png" alt="Sinagri Satellite over Bali" fill className="object-cover" priority />
-            <div className="absolute inset-0 bg-gradient-to-b from-[#0E2B22]/75 via-[#0E2B22]/55 to-[#0E2B22]/85" />
-          </div>
-          <div className="relative z-10 max-w-5xl mx-auto px-6 md:px-12 py-24 flex flex-col items-center">
-            <div className="inline-flex items-center gap-2 bg-white/10 border border-white/20 backdrop-blur-sm text-white/90 px-4 py-1.5 rounded-full text-xs font-semibold uppercase tracking-widest mb-8">
-              <Satellite className="w-3.5 h-3.5" />
-              IPCC Tier-2 · Verra VM0051 Compliant
-            </div>
-            <h1 className="text-5xl md:text-7xl lg:text-8xl font-black text-white mb-4 tracking-tight leading-[1.05] drop-shadow-lg">
-              SINAGRI
-            </h1>
-            <p className="text-lg md:text-2xl font-bold text-[#7BC67E] mb-2 tracking-[0.25em] uppercase drop-shadow-md">
-              Satellite Intelligence
-            </p>
-            <p className="text-xs md:text-sm font-semibold text-white/80 mb-8 tracking-[0.2em] uppercase">
-              For Agricultural Resilience &amp; Integrity
-            </p>
-            <p className="text-base md:text-lg text-white mb-10 max-w-2xl mx-auto leading-relaxed font-medium">
-              Platform verifikasi pertanian berbasis satelit. Menghadirkan data agrikultur yang <em>traceable</em>, <em>auditable</em>, dan <em>Fairtrade-compliant</em> dengan bukti fisik langsung dari luar angkasa — tanpa memerlukan inspeksi lapangan.
-            </p>
-            <div className="flex flex-col sm:flex-row items-center justify-center gap-4">
-              <Link href="/register" className="bg-[#3C7A3F] text-white px-8 py-4 rounded-lg font-bold shadow-lg hover:bg-[#2d5f30] hover:shadow-xl transition-all flex items-center gap-2 text-base">
-                Mulai Digitalisasi <ArrowRight className="w-5 h-5"/>
-              </Link>
-              <Link href="/kawasan" className="bg-white/10 border border-white/30 text-white backdrop-blur-sm px-8 py-4 rounded-lg font-bold hover:bg-white/20 transition-all text-base">
-                Log In Dashboard
-              </Link>
-            </div>
-          </div>
-          <div className="absolute bottom-8 left-1/2 -translate-x-1/2 z-10 flex flex-col items-center gap-2 text-white/40 text-xs font-medium tracking-widest">
-            <span>SCROLL</span>
-            <div className="w-px h-8 bg-white/20 animate-pulse" />
-          </div>
-        </section>
+      <div className="jf"><p>{t.segeraHadir}</p></div>
+      <div className="sg">
+        <div><small>{t.s1[0]}</small><h4>{t.s1[1]}</h4><p>{t.s1[2]}</p></div>
+        <div><small>{t.s2[0]}</small><h4>{t.s2[1]}</h4><p>{t.s2[2]}</p></div>
+      </div>
 
-        {/* ═══════════════════════════════════════════
-            TRUST STRIP
-        ═══════════════════════════════════════════ */}
-        <section className="py-12 bg-white border-y border-slate-200">
-          <div className="max-w-7xl mx-auto px-6 md:px-12 text-center">
-            <p className="text-xs font-bold text-slate-400 uppercase tracking-widest mb-8">Dirancang Untuk Transparansi Rantai Pasok</p>
-            <div className="flex flex-wrap justify-center items-center gap-12 md:gap-24 opacity-50 grayscale">
-              <div className="flex items-center gap-2 text-lg font-black text-slate-800"><Globe className="w-7 h-7"/> Koperasi Tani</div>
-              <div className="flex items-center gap-2 text-lg font-black text-slate-800"><ShieldCheck className="w-7 h-7"/> Auditor Karbon</div>
-              <div className="flex items-center gap-2 text-lg font-black text-slate-800"><BarChart3 className="w-7 h-7"/> FMCG Brands</div>
-            </div>
-          </div>
-        </section>
-
-        {/* ═══════════════════════════════════════════
-            FITUR 1 — GPS POLYGON TRACKING
-        ═══════════════════════════════════════════ */}
-        <section id="fitur" className="py-24 px-6 md:px-12 max-w-7xl mx-auto">
-          <div className="flex flex-col lg:flex-row items-center gap-16">
-            <div className="lg:w-1/2">
-              <div className="inline-flex items-center gap-2 px-3 py-1 bg-[#3C7A3F]/10 text-[#3C7A3F] font-semibold rounded-full text-sm mb-6">
-                <MapPin className="w-4 h-4" /> GPS Polygon Tracking
-              </div>
-              <h2 className="text-3xl md:text-4xl font-extrabold text-[#0E2B22] mb-6 leading-tight">
-                Bukti Nyata, Bukan Sekadar Klaim.
-              </h2>
-              <p className="text-base text-slate-600 mb-6 leading-relaxed">
-                Integritas data adalah kunci. Kami menggantikan klaim sepihak dengan pemetaan digital presisi. Pendekatan ini memberikan kemudahan luar biasa bagi auditor dan mitra bisnis Anda untuk mengecek keabsahan lahan secara independen, menjadikan proses due diligence jauh lebih cepat dan terpercaya.
-              </p>
-              <ul className="space-y-3">
-                <li className="flex items-start gap-3">
-                  <CheckCircle className="text-[#3C7A3F] w-5 h-5 mt-0.5 flex-shrink-0" />
-                  <span className="text-slate-700 text-sm font-medium">Overlay NDVI, NDWI, NBR, dan True Color langsung di atas citra satelit nyata.</span>
-                </li>
-                <li className="flex items-start gap-3">
-                  <CheckCircle className="text-[#3C7A3F] w-5 h-5 mt-0.5 flex-shrink-0" />
-                  <span className="text-slate-700 text-sm font-medium">Deteksi fase tumbuh otomatis — label "Vegetatif", "Panen", atau "Bera" dari nilai NDVI real-time.</span>
-                </li>
-                <li className="flex items-start gap-3">
-                  <CheckCircle className="text-[#3C7A3F] w-5 h-5 mt-0.5 flex-shrink-0" />
-                  <span className="text-slate-700 text-sm font-medium">Tidak ada manipulasi batas lahan — data bersumber langsung dari ESA, bukan dari klaim petani.</span>
-                </li>
-              </ul>
-            </div>
-            <div className="lg:w-1/2 w-full">
-              <div className="relative w-full rounded-2xl overflow-hidden shadow-2xl border border-slate-200 ring-1 ring-[#3C7A3F]/20">
-                <Image
-                  src="/images/feature_gps_polygon.png"
-                  alt="GPS Polygon Tracking di citra satelit nyata"
-                  width={900}
-                  height={560}
-                  className="w-full h-auto object-cover"
-                />
-                <div className="absolute bottom-0 left-0 right-0 bg-gradient-to-t from-[#0E2B22]/80 to-transparent px-5 py-4">
-                  <p className="text-white text-xs font-semibold">📍 Lahan Made Sengger · 0.424 Ha · Subak Sangeh, Bali · Scan: 15 Jul 2026</p>
-                </div>
-              </div>
-            </div>
-          </div>
-        </section>
-
-        {/* ═══════════════════════════════════════════
-            FITUR 2 — 3 TAHUN TIME-SERIES (NDVI/NDWI)
-        ═══════════════════════════════════════════ */}
-        <section className="py-24 px-6 md:px-12 bg-slate-50 border-y border-slate-100">
-          <div className="max-w-7xl mx-auto">
-            <div className="flex flex-col lg:flex-row-reverse items-center gap-16">
-              <div className="lg:w-1/2">
-                <div className="inline-flex items-center gap-2 px-3 py-1 bg-[#0E2B22]/5 text-[#0E2B22] font-semibold rounded-full text-sm mb-6">
-                  <BarChart3 className="w-4 h-4" /> Baseline 3 Tahun · Standar Verra VM0051
-                </div>
-                <h2 className="text-3xl md:text-4xl font-extrabold text-[#0E2B22] mb-6 leading-tight">
-                  Rekam Jejak Digital 3 Tahun yang Tidak Bisa Dipalsukan.
-                </h2>
-                <p className="text-base text-slate-600 mb-6 leading-relaxed">
-                  Verra VM0051 mewajibkan minimal <strong>3 tahun data historis</strong> untuk membuktikan perubahan praktik petani dari kondisi <em>Business-As-Usual</em>. Begitu lahan didaftarkan, Sinagri otomatis menarik <strong>237 titik data scan satelit</strong> sejak 3 tahun ke belakang — tanpa biaya tambahan, tanpa perlu kunjungan lapangan.
-                </p>
-                <p className="text-sm text-slate-500 italic leading-relaxed bg-white border border-slate-200 rounded-xl p-4">
-                  💡 <strong>Apa artinya grafik ini?</strong> Pola cermin antara NDVI (hijau naik saat padi tumbuh) dan NDWI (biru turun saat lahan mengering) adalah <em>"sidik jari digital"</em> siklus tanam padi yang mustahil direkayasa manusia. Ini adalah bukti ilmiah otomatis.
-                </p>
-              </div>
-              <div className="lg:w-1/2 w-full">
-                <div className="relative w-full rounded-2xl overflow-hidden shadow-2xl border border-slate-200 bg-white p-4 ring-1 ring-[#0E2B22]/10">
-                  <Image
-                    src="/images/feature_ndvi_timeseries.png"
-                    alt="Grafik Time-Series NDVI dan NDWI 3 Tahun"
-                    width={900}
-                    height={480}
-                    className="w-full h-auto object-contain rounded-lg"
-                  />
-                  <div className="mt-3 flex items-center justify-between px-2">
-                    <span className="text-xs text-slate-400 font-medium">237 scan · Jul 2023 — Jul 2026</span>
-                    <span className="text-xs font-bold text-[#3C7A3F]">✓ Memenuhi Standar Verra VM0051</span>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-        </section>
-
-        {/* ═══════════════════════════════════════════
-            FITUR 3 — RADAR SAR TEMBUS AWAN
-        ═══════════════════════════════════════════ */}
-        <section className="py-24 px-6 md:px-12 max-w-7xl mx-auto">
-          <div className="flex flex-col lg:flex-row items-center gap-16">
-            <div className="lg:w-1/2">
-              <div className="inline-flex items-center gap-2 px-3 py-1 bg-blue-50 text-blue-700 font-semibold rounded-full text-sm mb-6">
-                <Radio className="w-4 h-4" /> Radar SAR Sentinel-1
-              </div>
-              <h2 className="text-3xl md:text-4xl font-extrabold text-[#0E2B22] mb-6 leading-tight">
-                Radar Tembus Awan. Tidak Ada Data yang Hilang.
-              </h2>
-              <p className="text-base text-slate-600 mb-6 leading-relaxed">
-                Di iklim tropis seperti Bali, satelit optik bisa tertutup awan hingga <strong>70% dari waktu pemantauan</strong>. Sinagri menggunakan Radar SAR Sentinel-1 yang bekerja dengan gelombang mikro 5.6cm — menembus awan lebat, hujan deras, dan kabut asap tanpa kompromi.
-              </p>
-              <ul className="space-y-3">
-                <li className="flex items-start gap-3">
-                  <CheckCircle className="text-blue-600 w-5 h-5 mt-0.5 flex-shrink-0" />
-                  <span className="text-slate-700 text-sm font-medium"><strong>294 lintasan Radar</strong> dalam 3 tahun — lebih banyak dari 237 scan optik karena Radar tidak pernah terhalang awan.</span>
-                </li>
-                <li className="flex items-start gap-3">
-                  <CheckCircle className="text-blue-600 w-5 h-5 mt-0.5 flex-shrink-0" />
-                  <span className="text-slate-700 text-sm font-medium">Rasio VH/VV (<em>Flood Index</em>) secara otomatis menghitung hari aerasi (kering) yang diakui sebagai bukti AWD.</span>
-                </li>
-                <li className="flex items-start gap-3">
-                  <CheckCircle className="text-blue-600 w-5 h-5 mt-0.5 flex-shrink-0" />
-                  <span className="text-slate-700 text-sm font-medium">Interval akuisisi ±6 hari — tidak ada "lubang buta" dalam rekam jejak data pertanian.</span>
-                </li>
-              </ul>
-            </div>
-            <div className="lg:w-1/2 w-full">
-              <div className="relative w-full rounded-2xl overflow-hidden shadow-2xl border border-slate-200 bg-white p-4 ring-1 ring-blue-100">
-                <Image
-                  src="/images/feature_radar_sar.png"
-                  alt="Grafik Radar SAR Sentinel-1 294 pass 3 tahun"
-                  width={900}
-                  height={480}
-                  className="w-full h-auto object-contain rounded-lg"
-                />
-                <div className="mt-3 flex items-center justify-between px-2">
-                  <span className="text-xs text-slate-400 font-medium">294 pass SAR · ±6 hari · Orbit DESCENDING</span>
-                  <span className="text-xs font-bold text-blue-600">0% Blind Spot</span>
-                </div>
-              </div>
-            </div>
-          </div>
-        </section>
-
-        {/* ═══════════════════════════════════════════
-            FITUR 4 — CARBON TAB (THE CLOSING ARGUMENT)
-        ═══════════════════════════════════════════ */}
-        <section id="karbon" className="py-24 px-6 md:px-12 bg-[#0E2B22]">
-          <div className="max-w-7xl mx-auto">
-            <div className="flex flex-col lg:flex-row-reverse items-center gap-16">
-              <div className="lg:w-1/2">
-                <div className="inline-flex items-center gap-2 px-3 py-1 bg-[#3C7A3F]/30 text-[#7BC67E] font-semibold rounded-full text-sm mb-6">
-                  <Leaf className="w-4 h-4" /> Kalkulasi Karbon · IPCC Tier-2
-                </div>
-                <h2 className="text-3xl md:text-4xl font-extrabold text-white mb-6 leading-tight">
-                  Dari Radar Satelit ke Ton CO₂e — Kalkulasi yang Siap Diaudit.
-                </h2>
-                <p className="text-base text-white/70 mb-6 leading-relaxed">
-                  Sinagri menghitung reduksi emisi metana secara transparan menggunakan formula standar <strong className="text-white">IPCC Tier-2</strong>: setiap hari aerasi yang dibuktikan oleh Radar dikonversi menjadi kilogram CH₄ yang berhasil dicegah, lalu dikali GWP-27 dan faktor netting N₂O untuk menghasilkan estimasi Ton CO₂e NET yang dapat diverifikasi manual oleh siapapun.
-                </p>
-                <div className="bg-white/5 border border-white/10 rounded-xl p-4 mb-6">
-                  <p className="text-[#7BC67E] text-sm font-mono leading-relaxed">
-                    NET CO₂e = (Hari Aerasi × 1.22 kg CH₄/ha/hari × Luas Ha × 27 GWP × 0.653 faktor netting N₂O) ÷ 1000
-                  </p>
-                </div>
-                <ul className="space-y-3">
-                  <li className="flex items-start gap-3">
-                    <CheckCircle className="text-[#7BC67E] w-5 h-5 mt-0.5 flex-shrink-0" />
-                    <span className="text-white/80 text-sm font-medium">Checklist Verra VM0051 otomatis: ✓ GPS Polygon · ✓ Baseline 3 Tahun · ✓ Log Radar AWD</span>
-                  </li>
-                  <li className="flex items-start gap-3">
-                    <CheckCircle className="text-[#7BC67E] w-5 h-5 mt-0.5 flex-shrink-0" />
-                    <span className="text-white/80 text-sm font-medium">Transparansi penuh — banner "Estimasi Internal" mencegah klaim prematur sebelum verifikasi lapangan.</span>
-                  </li>
-                  <li className="flex items-start gap-3">
-                    <CheckCircle className="text-[#7BC67E] w-5 h-5 mt-0.5 flex-shrink-0" />
-                    <span className="text-white/80 text-sm font-medium">Siap untuk ekspor laporan per petak sebagai <em>Verification Dossier</em> ke auditor VVB Verra.</span>
-                  </li>
-                </ul>
-              </div>
-              <div className="lg:w-1/2 w-full flex justify-center">
-                <div className="relative w-full max-w-sm rounded-2xl overflow-hidden shadow-2xl border border-white/10 ring-1 ring-[#3C7A3F]/30">
-                  <Image
-                    src="/images/feature_carbon_tab.png"
-                    alt="Tab Karbon: 54 Hari Kering, 0.77 Ton CO2e, Checklist Verra VM0051"
-                    width={640}
-                    height={900}
-                    className="w-full h-auto object-cover"
-                  />
-                </div>
-              </div>
-            </div>
-          </div>
-        </section>
-
-        {/* ═══════════════════════════════════════════
-            PROBLEM & SOLUTION SECTION
-        ═══════════════════════════════════════════ */}
-        <section className="py-24 px-6 md:px-12 bg-slate-900 text-white text-center">
-          <div className="max-w-4xl mx-auto">
-            <h2 className="text-3xl md:text-5xl font-extrabold mb-8 leading-tight">Mengapa Pemantauan Emisi Pertanian Sangat Rumit?</h2>
-            <p className="text-lg md:text-xl text-white/70 mb-12 leading-relaxed">
-              Pertanian tradisional, khususnya penanaman padi, adalah penyumbang emisi gas metana terbesar. Namun, membuktikan bahwa seorang petani telah menerapkan praktik ramah lingkungan sangatlah mahal, lambat, dan rentan manipulasi data.
-            </p>
-            <div className="bg-white/5 backdrop-blur-md border border-white/10 p-8 rounded-3xl text-left">
-              <h3 className="text-2xl font-bold mb-4 text-[#7BC67E]">Solusi Kami: Automasi &amp; Kredibilitas</h3>
-              <p className="text-white/80 leading-relaxed text-lg mb-6">
-                Sinagri menggabungkan data satelit Copernicus resolusi tinggi dengan algoritma AI untuk memantau ratusan hektar sawah secara <em>real-time</em>. Kami menghadirkan bukti fisik dari luar angkasa — sehingga klaim karbon Anda 100% <em>Traceable</em>, dapat diaudit, dan diakui pasar global.
-              </p>
-              <div className="bg-slate-900/60 p-5 rounded-xl border border-[#3C7A3F]/30">
-                <p className="text-[#7BC67E] italic font-semibold leading-relaxed text-sm md:text-base">
-                  &ldquo;Saat satelit optik gagal melihat lahan karena awan, sistem Sinagri otomatis menambal data tersebut dengan pindaian satelit Radar (SAR) — karena radar bisa menembus awan dan cuaca buruk.&rdquo;
-                </p>
-              </div>
-            </div>
-          </div>
-        </section>
-
-        {/* ═══════════════════════════════════════════
-            CTA SECTION
-        ═══════════════════════════════════════════ */}
-        <section className="py-24 px-6 md:px-12 bg-white text-center">
-          <div className="max-w-3xl mx-auto">
-            <div className="inline-flex items-center gap-2 bg-[#3C7A3F]/10 text-[#3C7A3F] px-4 py-1.5 rounded-full text-xs font-bold uppercase tracking-widest mb-8">
-              <Satellite className="w-3.5 h-3.5" /> Siap untuk Pilot Program?
-            </div>
-            <h2 className="text-3xl md:text-5xl font-extrabold text-[#0E2B22] mb-6 leading-tight">
-              Mulai Pantau Lahan Anda dengan Kekuatan Satelit ESA.
-            </h2>
-            <p className="text-base md:text-lg text-slate-600 mb-10 leading-relaxed">
-              Tidak perlu sensor IoT, tidak perlu tim lapangan besar. Cukup daftarkan koordinat lahan Anda, dan Sinagri akan otomatis menarik 3 tahun data historis satelit untuk memulai proses verifikasi karbon Anda.
-            </p>
-            <div className="flex flex-col sm:flex-row items-center justify-center gap-4">
-              <Link href="/register" className="bg-[#0E2B22] text-white px-10 py-4 rounded-lg font-bold shadow-lg hover:bg-[#1a4035] hover:shadow-xl transition-all flex items-center gap-2 text-base">
-                Mulai Gratis <ArrowRight className="w-5 h-5"/>
-              </Link>
-              <Link href="/kawasan" className="border-2 border-[#0E2B22] text-[#0E2B22] px-10 py-4 rounded-lg font-bold hover:bg-slate-50 transition-all text-base">
-                Lihat Demo Dashboard
-              </Link>
-            </div>
-          </div>
-        </section>
-
-      </main>
-
-      {/* FOOTER */}
-      <footer className="bg-[#0E2B22] text-white/50 py-16 text-center border-t border-white/10">
-        <div className="max-w-7xl mx-auto px-6">
-          <div className="flex flex-col items-center justify-center gap-4 mb-8">
-            <div className="bg-white rounded-2xl p-3">
-              <Image src="/logo-save-subak.png" alt="Save Subak Sistem" width={100} height={100} className="object-contain" unoptimized />
-            </div>
-            <p className="text-xs font-medium uppercase tracking-widest text-white/40">
-              Satellite Intelligence for Agricultural Resilience &amp; Integrity
-            </p>
-          </div>
-          <p className="mb-8 max-w-md mx-auto text-sm leading-relaxed">
-            Platform MRV Digital (SaaS) untuk merancang, memantau, dan memverifikasi pertanian padi regeneratif secara presisi.
-          </p>
-          <div className="flex justify-center gap-8 font-semibold text-sm">
-            <Link href="#" className="hover:text-white transition">Solusi Enterprise</Link>
-            <Link href="/docs/PANDUAN_SISTEM.md" className="hover:text-white transition">Dokumentasi</Link>
-            <Link href="#" className="hover:text-white transition">Kebijakan Privasi</Link>
-          </div>
-          <div className="mt-12 pt-8 border-t border-white/10 text-xs">
-            © 2026 Sinagri by Save Subak. All rights reserved.
-          </div>
-        </div>
-      </footer>
+      <footer>© Save Subak · <a href="https://savesubak.org">savesubak.org</a> · <a href="/kawasan">{t.masukTim}</a></footer>
     </div>
   )
 }

@@ -9,6 +9,8 @@ import { NextResponse, type NextRequest } from 'next/server'
 export function proxy(request: NextRequest) {
   const password = process.env.DEMO_PASSWORD
   if (!password) return NextResponse.next()
+  // Halaman depan (/) publik sejak 05 Des 2026: perkenalan sistem, hanya angka ringkasan.
+  if (request.nextUrl.pathname === '/') return NextResponse.next()
 
   const header = request.headers.get('authorization') ?? ''
   if (header.startsWith('Basic ')) {
