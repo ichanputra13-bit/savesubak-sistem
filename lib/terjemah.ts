@@ -5,22 +5,28 @@ import { createAdminClient } from '@/lib/supabase/admin'
 // Utama: Google Gemini API langsung (env GEMINI_API_KEY — kunci Healthtix, diisi Ichan di Vercel; tanpa kartu kredit).
 // Cadangan: Vercel AI Gateway (butuh kartu kredit terdaftar di Vercel). Gagal = diam (halaman EN menampilkan teks asli).
 const MODEL = 'google/gemini-3-flash'
-const MODEL_GEMINI = 'gemini-2.5-flash'
+const MODEL_GEMINI = ['gemini-3-flash', 'gemini-2.5-flash'] // dicoba berurutan (model lama bisa dipensiunkan Google)
 const PERINTAH = 'You translate Indonesian text about Balinese subak (traditional rice irrigation communities) into natural, warm English for international rice buyers. Keep Balinese terms (subak, pekaseh, munduk, pura, odalan, tempek, Tri Hita Karana, sasih) and all proper names as they are; you may add a short explanation in parentheses the first time a Balinese term appears in a long text. Do not add facts. Reply ONLY with a JSON object with exactly the same keys as the input, values translated.'
 
 async function viaGemini(isi: Record<string, string>): Promise<string | null> {
   const key = process.env.GEMINI_API_KEY?.trim().replace(/^["']|["']$/g, '')
   if (!key) return null
-  const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${MODEL_GEMINI}:generateContent`, {
-    method: 'POST',
-    headers: { 'x-goog-api-key': key, 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-      systemInstruction: { parts: [{ text: PERINTAH }] },
-      contents: [{ role: 'user', parts: [{ text: JSON.stringify(isi) }] }],
-      generationConfig: { responseMimeType: 'application/json', temperature: 0.3 },
-    }),
-  })
-  if (!r.ok) { console.error('[terjemah] gemini', r.status, (await r.text()).slice(0, 300)); return null }
+  let r: Response | null = null
+  for (const m of MODEL_GEMINI) {
+    r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent`, {
+      method: 'POST',
+      headers: { 'x-goog-api-key': key, 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        systemInstruction: { parts: [{ text: PERINTAH }] },
+        contents: [{ role: 'user', parts: [{ text: JSON.stringify(isi) }] }],
+        generationConfig: { responseMimeType: 'application/json', temperature: 0.3 },
+      }),
+    })
+    if (r.ok) break
+    console.error('[terjemah] gemini', m, r.status, `kunci: ${key.slice(0, 3)}… panjang ${key.length}`, (await r.text()).slice(0, 200))
+    if (r.status !== 404) return null // kunci salah / kuota: tidak perlu coba model lain
+  }
+  if (!r?.ok) return null
   const j = await r.json()
   return (j.candidates?.[0]?.content?.parts ?? []).map((p: { text?: string }) => p.text ?? '').join('') || null
 }
