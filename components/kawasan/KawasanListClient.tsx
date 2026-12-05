@@ -134,6 +134,11 @@ export default function KawasanListClient({ kawasanList, menunggu = 0 }: Props) 
             <div className="chip"><div className="l">Scan terakhir</div><div className="v">{tgl(scanAll)}</div><div className="s">satelit Sentinel</div></div>
           </div>
 
+          <div className="card" style={{ marginBottom: 18 }}>
+            <h3>Peta kawasan</h3>
+            <PetaBali titik={titik} tinggi={480} hrefPrefix="/kawasan/" zoom />
+            <div className="note">Titik = pusat petak tiap kawasan. Gunakan + / − atau scroll untuk zoom, geser untuk pindah. Ketuk titik untuk membuka dashboard kawasan.</div>
+          </div>
           {kawasanList.length === 0 ? (
             <div className="card mut" style={{ textAlign: 'center', padding: 40 }}>Belum ada kawasan terdaftar. Klik “+ Tambah Kawasan” untuk mulai.</div>
           ) : (
@@ -174,11 +179,6 @@ export default function KawasanListClient({ kawasanList, menunggu = 0 }: Props) 
                     </section>
                   )
                 })}
-              </div>
-              <div className="card" style={{ alignSelf: 'start' }}>
-                <h3>Peta kawasan</h3>
-                <PetaBali titik={titik} tinggi={320} hrefPrefix="/kawasan/" />
-                <div className="note">Titik = pusat petak tiap kawasan. Ketuk untuk membuka dashboard kawasan.</div>
               </div>
             </div>
           )}
@@ -276,7 +276,7 @@ export default function KawasanListClient({ kawasanList, menunggu = 0 }: Props) 
 const LIST_CSS = `
 .ssd .lw{max-width:1460px;margin:0 auto;padding:16px 22px 40px}
 .ssd a.ghost{text-decoration:none;display:inline-block}
-.ssd .lgrid{display:grid;grid-template-columns:minmax(0,1fr) 420px;gap:16px}
+.ssd .lgrid{display:block}
 .ssd .kgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:14px;align-content:start}
 .ssd a.kk{display:block;color:inherit;text-decoration:none;transition:border-color .2s,transform .2s}
 .ssd a.kk:hover{border-color:var(--g);transform:translateY(-2px)}

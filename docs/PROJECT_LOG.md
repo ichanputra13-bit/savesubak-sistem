@@ -2557,3 +2557,12 @@ Kalau hasilnya cuma `spatial_ref_sys` yang `rowsecurity=false` → aman, insiden
 - Akses: halaman tim masih satu gembok bersama (DEMO_PASSWORD/DEMO_USERS) — siapa pun yang punya password melihat SEMUA kawasan. Admin per subak butuh sistem login & peran (belum dibangun).
 
 ---
+
+## [2026-12-05 17:00] — Peta kawasan besar & bisa zoom; Regenerative → Astungkara Way (Organisasi)
+
+**Dikerjakan:**
+- Data: kawasan 9af7dae3… diubah name "Astungkara Way", local_term "Organisasi", jenis_lahan "regenerative" (atas permintaan Ichan).
+- `KawasanListClient.tsx`: peta kawasan dipindah ke atas, lebar penuh, tinggi 480px, tombol +/− & scroll zoom, awal diarahkan ke titik-titik kawasan.
+- `PetaBali.tsx`: prop `zoom` (bawaan false; halaman publik tidak berubah).
+
+---
