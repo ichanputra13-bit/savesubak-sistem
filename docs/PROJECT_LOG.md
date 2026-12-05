@@ -2472,3 +2472,15 @@ Kalau hasilnya cuma `spatial_ref_sys` yang `rowsecurity=false` → aman, insiden
 **Status berikutnya:** Ichan isi `GEMINI_API_KEY` (Sensitive) di Vercel → redeploy → cek terjemahan Sri Galih.
 
 ---
+
+## [2026-12-05 09:40] — Terjemahan otomatis profil berjalan (Gemini)
+
+**Dikerjakan:**
+- Kunci Gemini baru "Save Subak Sistem" dibuat di AI Studio akun Organik Solutions (project Maintix, Tier 1 berbayar); Ichan sendiri menempel nilainya ke Vercel (`GEMINI_API_KEY`, Secret, Production)
+- Tempelan pertama berisi link (bukan kunci) → terdeteksi dari log (awalan "htt…"), Ichan tempel ulang
+- lib/terjemah.ts: coba gemini-3-flash lalu gemini-2.5-flash; log hanya 3 huruf awal + panjang kunci (tanpa isi)
+- Terverifikasi: Sri Galih `terjemahan_en` terisi (cerita & keunikan dalam bahasa Inggris)
+
+**Status berikutnya:** tombol ✏️ Isi profil (menunggu jawaban), menu "Subak Mitra"/"Masuk" di savesubak.org (menunggu akses repo adik ipar).
+
+---
