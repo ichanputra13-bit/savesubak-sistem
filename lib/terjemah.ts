@@ -9,7 +9,7 @@ const MODEL_GEMINI = 'gemini-2.5-flash'
 const PERINTAH = 'You translate Indonesian text about Balinese subak (traditional rice irrigation communities) into natural, warm English for international rice buyers. Keep Balinese terms (subak, pekaseh, munduk, pura, odalan, tempek, Tri Hita Karana, sasih) and all proper names as they are; you may add a short explanation in parentheses the first time a Balinese term appears in a long text. Do not add facts. Reply ONLY with a JSON object with exactly the same keys as the input, values translated.'
 
 async function viaGemini(isi: Record<string, string>): Promise<string | null> {
-  const key = process.env.GEMINI_API_KEY
+  const key = process.env.GEMINI_API_KEY?.trim().replace(/^["']|["']$/g, '')
   if (!key) return null
   const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${MODEL_GEMINI}:generateContent`, {
     method: 'POST',
