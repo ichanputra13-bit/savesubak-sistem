@@ -1,6 +1,14 @@
 'use client'
 
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
+import dynamic from 'next/dynamic'
+import { DASH_CSS } from '@/components/kawasan-dashboard/dash.css'
+
+const PetaBali = dynamic(() => import('@/components/profil/PetaBali'), { ssr: false, loading: () => <div style={{ height: 300 }} /> })
+
+const hijauLabel = (v: number | null | undefined) => (v == null ? ['–', 'var(--mut)'] : v > 0.7 ? ['Sangat hijau', '#2e7d32'] : v > 0.55 ? ['Hijau', '#66bb6a'] : v > 0.4 ? ['Hijau sedang', '#cddc39'] : v > 0.2 ? ['Kurang hijau', '#f0a43a'] : ['Tanah terbuka', '#8d6e63'])
+const tgl = (d: string | null | undefined) => (d ? new Date(d + 'T00:00:00').toLocaleDateString('id-ID', { day: 'numeric', month: 'short' }) : '–')
+const nf = (x: number, d = 1) => x.toLocaleString('id-ID', { minimumFractionDigits: d, maximumFractionDigits: d })
 import { createPortal } from 'react-dom'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
@@ -18,15 +26,24 @@ interface KawasanRow {
   // investigasi Kuota Lahan 27 Juli 2026) dan BUKAN gabungan semua kawasan
   // seperti perhitungan Kuota Lahan di header (fitur terpisah).
   plot_area_ha: number
+  // Ringkasan satelit (fungsi DB ringkasan_kawasan, v33 — 05 Des 2026)
+  profil_publik?: boolean | null
+  lat?: number | null
+  lng?: number | null
+  ndvi_rata?: number | null
+  tergenang?: number
+  kering?: number
+  scan_terakhir?: string | null
 }
 
 interface Props {
   kawasanList: KawasanRow[]
+  menunggu?: number
 }
 
 const LOCAL_TERM_OPTIONS = ['Subak', 'Kelompok Tani', 'Desa', 'Lainnya']
 
-export default function KawasanListClient({ kawasanList }: Props) {
+export default function KawasanListClient({ kawasanList, menunggu = 0 }: Props) {
   const router = useRouter()
   const [showCreate, setShowCreate] = useState(false)
   const [name, setName] = useState('')
@@ -35,6 +52,17 @@ export default function KawasanListClient({ kawasanList }: Props) {
   const [region, setRegion] = useState('')
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const [theme, setTheme] = useState<'dark' | 'light'>('dark')
+  useEffect(() => { try { const t = localStorage.getItem('ssd-theme'); if (t === 'light' || t === 'dark') setTheme(t) } catch {} }, [])
+  const toggleTheme = () => { const t = theme === 'dark' ? 'light' : 'dark'; setTheme(t); try { localStorage.setItem('ssd-theme', t) } catch {} }
+  const totHa = kawasanList.reduce((a, k) => a + k.plot_area_ha, 0)
+  const totPetak = kawasanList.reduce((a, k) => a + k.plot_count, 0)
+  const totBasah = kawasanList.reduce((a, k) => a + (k.tergenang ?? 0), 0)
+  const totKering = kawasanList.reduce((a, k) => a + (k.kering ?? 0), 0)
+  const berbobot = kawasanList.filter((k) => k.ndvi_rata != null && k.plot_count > 0)
+  const ndviAll = berbobot.length ? berbobot.reduce((a, k) => a + Number(k.ndvi_rata) * k.plot_count, 0) / berbobot.reduce((a, k) => a + k.plot_count, 0) : null
+  const scanAll = kawasanList.map((k) => k.scan_terakhir).filter(Boolean).sort().at(-1) ?? null
+  const titik = kawasanList.filter((k) => k.lat != null && k.lng != null).map((k) => ({ slug: k.id, nama: k.name, lat: k.lat as number, lng: k.lng as number, warna: hijauLabel(k.ndvi_rata)[1] === 'var(--mut)' ? '#8bc34a' : (hijauLabel(k.ndvi_rata)[1] as string) }))
 
   function resetForm() {
     setName('')
@@ -74,49 +102,70 @@ export default function KawasanListClient({ kawasanList }: Props) {
 
   return (
     <>
-      <main className="min-h-screen bg-paper">
-        <div className="bg-white border-b border-gray-200 px-6 py-4">
-          <div className="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-3">
-            <div>
-              <h1 className="text-2xl font-bold text-gray-900">Dashboard Kawasan</h1>
-              <p className="text-sm text-gray-500 mt-0.5">{kawasanList.length} kawasan terdaftar</p>
-            </div>
-            <button
-              onClick={() => setShowCreate(true)}
-              className="px-4 py-2 bg-green-700 hover:bg-green-800 text-white text-sm font-semibold rounded-lg shadow-sm transition-colors"
-            >
-              + Tambah Kawasan
-            </button>
+      <main className="ssd" data-theme={theme}>
+        <style>{DASH_CSS + LIST_CSS}</style>
+        <div className="hdr">
+          <div style={{ flex: 1, minWidth: 200 }}>
+            <h1>Dashboard Kawasan</h1>
+            <div className="mut" style={{ fontSize: 13 }}>{kawasanList.length} kawasan terdaftar · dipantau satelit</div>
+          </div>
+          <div className="row">
+            <button className="ghost" onClick={toggleTheme}>{theme === 'dark' ? '☀︎ Terang' : '☾ Gelap'}</button>
+            <button className="btn" onClick={() => setShowCreate(true)}>+ Tambah Kawasan</button>
           </div>
         </div>
+        <div className="terr" />
+        <div className="lw">
+          <div className="row" style={{ marginBottom: 14 }}>
+            <Link className="ghost" href="/pendaftaran" style={menunggu ? { borderColor: 'var(--warn)', color: 'var(--warn)' } : undefined}>📥 Pendaftaran{menunggu ? ` · ${menunggu} menunggu` : ''}</Link>
+            <Link className="ghost" href="/lahan/baru">📝 Data lahan petani</Link>
+            <Link className="ghost" href="/surat/keikutsertaan">🖨 Surat keikutsertaan</Link>
+            <Link className="ghost" href="/profil" target="_blank">🌐 Profil publik</Link>
+          </div>
 
-        <div className="max-w-7xl mx-auto px-6 py-6">
+          <div className="strip" style={{ marginBottom: 16 }}>
+            <div className="chip"><div className="l">Kawasan</div><div className="v">{kawasanList.length}</div><div className="s">subak & kelompok</div></div>
+            <div className="chip"><div className="l">Luas dipetakan</div><div className="v">{nf(totHa)} ha</div><div className="s">{totPetak} petak</div></div>
+            <div className="chip"><div className="l">Kehijauan rata-rata</div><div className="v" style={{ color: hijauLabel(ndviAll)[1] as string }}>{ndviAll != null ? nf(ndviAll, 2) : '–'}</div><div className="s">{hijauLabel(ndviAll)[0]} · citra cerah 60 hari</div></div>
+            <div className="chip"><div className="l">Air di sawah</div><div className="v"><span style={{ color: 'var(--w)' }}>{totBasah}</span> / <span style={{ color: 'var(--dry)' }}>{totKering}</span></div><div className="s">tergenang / kering (radar)</div></div>
+            <div className="chip"><div className="l">Scan terakhir</div><div className="v">{tgl(scanAll)}</div><div className="s">satelit Sentinel</div></div>
+          </div>
+
           {kawasanList.length === 0 ? (
-            <div className="text-center py-16 text-gray-400">
-              <p className="text-sm">Belum ada kawasan terdaftar.</p>
-              <p className="text-xs mt-1">Klik &quot;+ Tambah Kawasan&quot; untuk mulai.</p>
-            </div>
+            <div className="card mut" style={{ textAlign: 'center', padding: 40 }}>Belum ada kawasan terdaftar. Klik “+ Tambah Kawasan” untuk mulai.</div>
           ) : (
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-              {kawasanList.map((k) => (
-                <Link
-                  key={k.id}
-                  href={`/kawasan/${k.id}`}
-                  className="block bg-white border border-gray-200 rounded-xl p-4 hover:border-green-400 hover:shadow-md transition-all"
-                >
-                  <div className="flex items-start justify-between gap-2">
-                    <h3 className="text-sm font-semibold text-gray-900">{k.name}</h3>
-                    <span className="text-[10px] px-2 py-0.5 bg-green-50 text-green-700 rounded-full font-medium shrink-0">
-                      {k.local_term ?? 'Kawasan'}
-                    </span>
-                  </div>
-                  <p className="text-xs text-gray-500 mt-1">{k.region ?? '—'}</p>
-                  <div className="flex items-center gap-3 mt-3 text-xs text-gray-400">
-                    <span>{k.plot_count} petak</span>
-                    {k.plot_area_ha > 0 && <span>· {k.plot_area_ha.toFixed(3)} ha</span>}
-                  </div>
-                </Link>
-              ))}
+            <div className="lgrid">
+              <div className="kgrid">
+                {kawasanList.map((k) => {
+                  const [hl, hc] = hijauLabel(k.ndvi_rata)
+                  const tot = (k.tergenang ?? 0) + (k.kering ?? 0)
+                  return (
+                    <Link key={k.id} href={`/kawasan/${k.id}`} className="card kk">
+                      <div className="row" style={{ justifyContent: 'space-between', flexWrap: 'nowrap' }}>
+                        <b className="nm">{k.name}</b>
+                        <span className="tag">{k.local_term ?? 'Kawasan'}</span>
+                      </div>
+                      <div className="mut" style={{ fontSize: 12, marginTop: 2 }}>{k.region ?? '—'}{k.profil_publik ? ' · 🌐 publik' : ''}</div>
+                      <div className="kpis" style={{ marginTop: 12 }}>
+                        <div className="k"><div className="v">{nf(k.plot_area_ha, 2)}</div><div className="l">ha · {k.plot_count} petak</div></div>
+                        <div className="k"><div className="v" style={{ color: hc as string }}>{k.ndvi_rata != null ? nf(Number(k.ndvi_rata), 2) : '–'}</div><div className="l">{hl}</div></div>
+                      </div>
+                      {tot > 0 && (
+                        <div style={{ marginTop: 10 }}>
+                          <div className="air"><i style={{ width: `${((k.tergenang ?? 0) / tot) * 100}%`, background: 'var(--w)' }} /><i style={{ flex: 1, background: 'var(--dry)' }} /></div>
+                          <div className="mut" style={{ fontSize: 11, marginTop: 4 }}>{k.tergenang} tergenang · {k.kering} kering</div>
+                        </div>
+                      )}
+                      <div className="mut" style={{ fontSize: 11, marginTop: 10 }}>🛰 Scan terakhir {tgl(k.scan_terakhir)}</div>
+                    </Link>
+                  )
+                })}
+              </div>
+              <div className="card" style={{ alignSelf: 'start' }}>
+                <h3>Peta kawasan</h3>
+                <PetaBali titik={titik} tinggi={320} hrefPrefix="/kawasan/" />
+                <div className="note">Titik = pusat petak tiap kawasan. Ketuk untuk membuka dashboard kawasan.</div>
+              </div>
             </div>
           )}
         </div>
@@ -209,3 +258,17 @@ export default function KawasanListClient({ kawasanList }: Props) {
     </>
   )
 }
+
+const LIST_CSS = `
+.ssd .lw{max-width:1460px;margin:0 auto;padding:16px 22px 40px}
+.ssd a.ghost{text-decoration:none;display:inline-block}
+.ssd .lgrid{display:grid;grid-template-columns:minmax(0,1fr) 420px;gap:16px}
+.ssd .kgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:14px;align-content:start}
+.ssd a.kk{display:block;color:inherit;text-decoration:none;transition:border-color .2s,transform .2s}
+.ssd a.kk:hover{border-color:var(--g);transform:translateY(-2px)}
+.ssd .kk .nm{font-size:16px}
+.ssd .tag{font-size:10px;padding:2px 8px;border-radius:99px;background:var(--chip);color:var(--leaf);white-space:nowrap;font-weight:600}
+.ssd .air{display:flex;height:7px;border-radius:99px;overflow:hidden;gap:2px}
+.ssd .air i{display:block;height:100%}
+@media(max-width:1000px){.ssd .lgrid{grid-template-columns:1fr}}
+`

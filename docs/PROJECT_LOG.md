@@ -2535,3 +2535,15 @@ Kalau hasilnya cuma `spatial_ref_sys` yang `rowsecurity=false` → aman, insiden
 **Status berikutnya:** cek tampilan di HP; pertimbangkan grafik serupa di dashboard kawasan.
 
 ---
+
+## [2026-12-05 16:40] — Halaman "Semua kawasan" (/kawasan) gaya gelap baru + ringkasan satelit
+
+**Dikerjakan:**
+- Migration v33 `ringkasan_kawasan()` (fungsi SQL, tanpa tabel baru; hanya service_role): per kawasan petak, ha, titik tengah, kehijauan rata-rata (citra cerah terakhir ≤60 hari, awan ≤40%), petak tergenang/kering (radar terakhir ≤30 hari, ambang 0,25), tanggal scan terakhir. File: `docs/migration_v33_ringkasan_kawasan.sql`. Sudah diterapkan & diuji (6 kawasan).
+- `components/kawasan/KawasanListClient.tsx` (211 → 274 baris): tampilan .ssd (sama dengan dashboard kawasan), tombol Terang/Gelap, menu jadi tombol, 5 angka ringkasan (kawasan, ha/petak, kehijauan, air, scan terakhir), kartu kawasan dengan kehijauan, bar air, label publik, tanggal scan; peta Bali dengan titik tiap kawasan → buka dashboard kawasan. Formulir Tambah Kawasan tidak berubah.
+- `app/kawasan/page.tsx` (65 → 50 baris): ambil `profil_publik` + rpc `ringkasan_kawasan` (aman bila gagal).
+- `components/profil/PetaBali.tsx`: prop `hrefPrefix` (bawaan tetap /profil/).
+
+**Status berikutnya:** cek di HP; AppTopbar putih (kuota lahan) masih tampil di atas halaman tim.
+
+---
